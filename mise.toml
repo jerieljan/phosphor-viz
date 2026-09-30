@@ -1,0 +1,6 @@
+# Declare project tools and repeatable tasks here.
+# Keep fast, non-mutating validation under the `check` task.
+#
+# [tasks.check]
+# description = "Run fast project checks"
+# depends = ["format-check", "lint", "typecheck"]
