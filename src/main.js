@@ -1,8 +1,10 @@
 import './style.css';
 import { createVisualizer } from './visualizer.js';
+import { presetNames } from './effects.js';
 
 const $ = (id) => document.getElementById(id);
-const presets = ['Nebula drift', 'Silk waves', 'Fractal dream'];
+const presets = presetNames;
+$('preset').replaceChildren(...presets.map((name, index) => new Option(name, String(index))));
 let active = 0;
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let intensity = 0.65;

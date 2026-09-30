@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { additionalEffects } from './effects.js';
 
 // Full-screen procedural fields: layered noise forms clouds and ribbons without a wire mesh.
 const fragmentShader = /* glsl */ `
@@ -94,6 +95,7 @@ vec3 fractal(vec2 p, float t) {
   }
   return col * (1.2 + uPulse * uIntensity * .3);
 }
+${additionalEffects}
 void main() {
   vec2 p = (vUv - .5) * 2.;
   p.x *= uResolution.x / uResolution.y;
@@ -103,7 +105,17 @@ void main() {
   vec3 col;
   if (uPreset == 0) col = nebula(p, t);
   else if (uPreset == 1) col = waves(p, t);
-  else col = fractal(p, t);
+  else if (uPreset == 2) col = fractal(p, t);
+  else if (uPreset == 3) col = eclipse(p, t);
+  else if (uPreset == 4) col = hyperdrive(p, t);
+  else if (uPreset == 5) col = mercury(p, t);
+  else if (uPreset == 6) col = ink(p, t);
+  else if (uPreset == 7) col = crystal(p, t);
+  else if (uPreset == 8) col = tidal(p, t);
+  else if (uPreset == 9) col = lava(p, t);
+  else if (uPreset == 10) col = dunes(p, t);
+  else if (uPreset == 11) col = fireflies(p, t);
+  else col = prism(p, t);
   float vignette = 1. - .35 * smoothstep(.25, 1.35, length(vUv - .5) * 1.7);
   col *= vignette * (.65 + uIntensity * .8);
   col = 1. - exp(-col * 1.8);
