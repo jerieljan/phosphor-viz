@@ -44,23 +44,23 @@ npm run preview
 
 | Preset | Visual style |
 | --- | --- |
-| Nebula drift | Turbulent cosmic clouds and stars |
-| Silk waves | Layered luminous ribbons |
-| Fractal dream | Evolving recursive patterns |
-| Solar eclipse | Dark sun with a moving golden corona |
-| Hyperdrive | Accelerating radial star trails |
-| Liquid mercury | Flowing metallic reflections |
-| Ink garden | Overlapping pigment clouds on warm paper |
-| Crystal cavern | Moving glass-like cells and seams |
-| Tidal glass | Underwater light patterns |
-| Lava lantern | Merging and separating molten blobs |
-| Desert contours | Drifting sand ridges |
-| Firefly forest | Floating lights with soft focus and slow pulses |
-| Prism dance | Rotating sixfold arrangements of colored facets |
-| Velocity streaks | Fast cyan and crimson light trails with layered depth |
-| Laser ballet | Four overlapping laser fans, shifting colors, and illuminated haze |
-| Firework bloom | Layered foreground and distant bursts over a smoky, starry night sky |
-| Thunderstorm | Rolling clouds, five layers of windblown rain, and branching lightning |
-| Ember flames | Turbulent orange and gold flames with rising embers |
+| Nebula drift | A star shines through a twisting dust lane between blue and red clouds |
+| Silk waves | Teal and violet ribbons fold over one another, revealing fine threads |
+| Fractal dream | Six mirrored petals twist into smaller glowing filaments |
+| Solar eclipse | A flare travels along a dark disc rimmed with golden plasma |
+| Hyperdrive | Curved star trails stream from a drifting vanishing point |
+| Liquid mercury | Cool reflections and copper highlights ripple across liquid metal |
+| Ink garden | Translucent washes bleed into warm, textured paper |
+| Crystal cavern | Moving light catches the beveled edges of blue and green crystals |
+| Tidal glass | Sunbeams filter through ripples and drifting particles |
+| Lava lantern | Bright molten drops merge and separate under a soft reflection |
+| Desert contours | Sunlit ridges drift past one another, revealing ripples in the sand |
+| Firefly forest | Gold and green lights drift between tree trunks in the mist |
+| Prism dance | Six rotating arms of cut glass split light into rainbow edges |
+| Velocity streaks | Cyan and crimson trails bank together at different speeds |
+| Laser ballet | Four mirrored laser fans sweep through haze and open on the beat |
+| Firework bloom | Double rings, round bursts, and falling golden trails light up the smoke |
+| Thunderstorm | Branching lightning illuminates windblown rain above a misty ridge |
+| Ember flames | Golden jets curl against red flames as sparks rise in the wind |
 
 The fifteen additional shader effects and the shared preset names are in `src/effects.js`. Each preset uses a different spatial pattern and motion; tempo controls their animation speed and intensity controls their brightness. Several also respond directly to the simulated beat. Lightning illuminates nearby clouds, with pauses between strikes.

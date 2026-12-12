@@ -12,6 +12,11 @@ uniform int uPreset;
 uniform int uPreviousPreset;
 uniform float uTransition;
 varying vec2 vUv;
+// Half the visible field, in the same coordinates as every preset.
+vec2 effectExtent() {
+  return vec2(uResolution.x / uResolution.y, 1.)
+    * mix(1., .75, step(uResolution.x, uResolution.y));
+}
 mat2 rotate(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -32,70 +37,106 @@ float fbm(vec2 p) {
 vec3 stars(vec2 p) {
   vec3 color = vec3(0.);
   for(int i = 0; i < 2; i++) {
-    float scale = 70. + float(i) * 55.;
+    float scale = 21. + float(i) * 21.;
     vec2 grid = p * scale;
     vec2 cell = floor(grid);
     float seed = hash(cell + float(i) * 30.);
-    vec2 center = vec2(hash(cell + 4.1), hash(cell + 9.2));
+    // Inset each star so the halo fades before the cell boundary. Broaden
+    // subpixel cores as the render size drops to keep drifting stars steady.
+    vec2 center = .24 + .52 * vec2(hash(cell + 4.1), hash(cell + 9.2));
     float d = length(fract(grid) - center);
-    float star = exp(-d * d * 950.) * step(.975, seed);
-    float halo = exp(-d * 25.) * step(.993, seed) * .3;
+    float radius = .025 + .024 * smoothstep(.985, 1., seed);
+    float width = min(.12, max(radius, .65 * fwidth(grid.x)));
+    float star = exp(-d * d / (width * width)) * radius / width * step(.95, seed);
+    float halo = exp(-d * 17.) * step(.992, seed) * .34;
     color += vec3(.65, .8, 1.) * (star + halo) * (.5 + .25 * sin(uTime * .4 + seed * 100.));
   }
   return color;
 }
 vec3 nebula(vec2 p, float t) {
-  vec2 q = rotate(-.35 + .04 * sin(t * .2)) * p;
-  q *= 1.35;
-  q += .22 * vec2(sin(q.y * 2. + t * .2), cos(q.x * 2. - t * .16));
-  vec2 warp = vec2(fbm(q * 1.6 + vec2(t * .12, 0.)), fbm(q * 1.6 + vec2(5., -t * .1)));
-  float cloud = fbm(q * 2.3 + warp * 3.4 + vec2(0., t * .09));
-  float detail = fbm(q * 5. + warp * 5. - t * .05);
-  float spine = q.y + .42 * sin(q.x * 1.5 + t * .12) + (warp.x - .5) * 1.8;
-  float envelope = exp(-spine * spine * 1.3) * exp(-dot(q, q) * .15);
-  float density = smoothstep(.28, .78, cloud) * envelope;
-  float folds = pow(max(0., 1. - abs(cloud - .54) * 5.5), 5.) * envelope;
-  vec3 cold = vec3(.025, .18, .34);
-  vec3 warm = vec3(.65, .075, .18);
-  vec3 gas = mix(cold, warm, smoothstep(-.65, .8, q.x + warp.y));
-  vec3 col = gas * density * 2.7;
-  col += mix(vec3(.08, .55, .72), vec3(1., .38, .17), smoothstep(-.7, .9, q.x)) * folds * detail * .9;
-  col *= .55 + detail * 1.3;
-  col += vec3(.4, .13, .24) * pow(density, 3.) * 2.;
-  return col * (1. + uPulse * uIntensity * .24) + stars(p) * (1. - density * .65);
+  float beat = uPulse * uIntensity;
+  vec2 q = rotate(.38 + .08 * sin(t * .1)) * p;
+  vec2 drift = vec2(t * .045, .09 * sin(t * .23));
+  vec2 warp = vec2(fbm(q * 1.6 + drift), fbm(q * 1.6 + 5. - drift)) - .5;
+  float cloud = fbm(q * 2.3 + warp * 2.8 + drift);
+  float detail = fbm(q * 6. + warp * 4. - drift * 1.4);
+
+  // Light catches the edges of a twisting lane of foreground dust.
+  float spine = q.y + .19 * sin(q.x * 2.4 + t * .13) + warp.x * .7;
+  float lane = abs(spine + .29 * (detail - .5)) - .085 - .19 * warp.y;
+  float transmission = smoothstep(-.08, .07, lane);
+  float veil = exp(-3.1 * spine * spine - .32 * q.x * q.x);
+  float depth = smoothstep(.21, .8, cloud) * veil;
+  float rim = exp(-abs(lane - .035) * 23.) * veil;
+  float heat = smoothstep(-.74, .69, q.x + warp.y + .18 * sin(t * .17));
+  vec3 gas = mix(vec3(.025, .23, .48), vec3(.73, .085, .14), heat);
+  vec3 edge = mix(vec3(.18, .84, 1.), vec3(1., .54, .18), heat);
+  vec3 col = vec3(.003, .005, .022) + gas * depth * (.14 + 2.6 * detail * transmission);
+  col += edge * rim * (.12 + depth) * (.8 + .55 * beat);
+  col += stars(p + drift * .04) * (1. - .85 * veil * (1. - transmission));
+
+  // A young star shines through the cloud, with a narrow diffraction cross.
+  vec2 s = p - vec2(.18 + .075 * sin(t * .14), .13 * cos(t * .18));
+  float r = length(s);
+  float flare = exp(-min(abs(s.x), abs(s.y)) * 460. - r * 17.);
+  float light = .003 / (.001 + r * r * 3.) + .45 * flare;
+  return col + vec3(1., .75, .48) * light * (.75 + .65 * beat);
 }
 vec3 waves(vec2 p, float t) {
-  vec3 col = vec3(.002, .008, .018);
-  p = rotate(-.22) * p;
-  float n = fbm(p * 1.7 + vec2(t * .08, -t * .1));
+  vec3 col = vec3(.002, .005, .016) + stars(p) * .14;
+  p = rotate(-.22 + .08 * sin(t * .13)) * p;
+  float beat = uPulse * uIntensity;
+  float drift = .22 * (fbm(p * 1.35 + vec2(t * .08, -t * .1)) - .5);
   for (int i = 0; i < 5; i++) {
     float layer = float(i);
-    float curve = sin(p.x * 1.5 + t * .23 + layer * .65) * .28
-                + sin(p.x * 2.7 - t * .13 + layer) * .1;
-    float d = p.y - curve - (layer - 2.) * .18 - (n - .5) * .7;
-    float body = exp(-d * d * (32. + layer * 9.));
-    float lip = exp(-abs(d + .065) * 65.);
-    float silk = fbm(vec2(p.x * 2. - t * .14, d * 8. + layer * 5.));
-    vec3 tint = .5 + .5 * cos(vec3(.2, 1.6, 3.4) + layer * .65 + p.x * .25);
-    col += tint * body * silk * .36;
-    col += mix(vec3(.13, .8, .62), vec3(.5, .3, 1.), layer / 4.) * lip * .35;
+    float phase = p.x * 1.65 + t * (.24 + .025 * layer) + layer * .97;
+    float fold = sin(phase + .65 * sin(p.x * 2. - t * .36));
+    float curve = .29 * sin(phase) + .11 * sin(p.x * 3.1 - t * .24 + layer);
+    float d = p.y - curve - (layer - 2.) * .185 - drift;
+    // Narrow each ribbon as it turns edge-on and carry the sheen across the fold.
+    float width = .045 + (.15 + .025 * beat) * abs(fold);
+    float v = d / width;
+    float body = 1. - smoothstep(.82, 1.04, abs(v));
+    float rim = exp(-abs(abs(d) - width) * 105.);
+    float sheen = exp(-abs(v - .74 * fold) * 4.);
+    float thread = noise(vec2(p.x * 1.7 - t * .32, v * 26. + layer * 11.));
+    vec3 dye = mix(vec3(.025, .76, .68), vec3(.55, .12, .95), layer * .25);
+    vec3 light = mix(dye, vec3(.84, .98, 1.), .42);
+    col *= 1. - body * .53;
+    col += dye * (.07 * exp(-abs(v)) + body * (.055 + .16 * thread));
+    col += light * (sheen * body * (.28 + .3 * thread) + rim * .48) * (1. + beat * .55);
   }
-  return col * (1. + uPulse * uIntensity * .2) + stars(p) * .18;
+  return col;
 }
 vec3 fractal(vec2 p, float t) {
-  vec2 z = rotate(t * .045) * p * 1.4;
-  vec3 col = vec3(0.);
+  // Fold a slowly twisting sector into six mirrored petals.
+  float r = length(p);
+  float beat = uPulse * uIntensity;
+  float angle = atan(p.y, p.x + 1.e-7) + t * .055 + .32 * sin(r * 2.7 - t * .21);
+  float sector = abs(mod(angle + .523599, 1.047198) - .523599);
+  vec2 z = vec2(cos(sector), sin(sector)) * r * (1.38 + .12 * sin(t * .18));
+  mat2 turn = rotate(.62 + .17 * sin(t * .13));
+  vec2 offset = vec2(.86 + .09 * sin(t * .11), .51 + .07 * cos(t * .16));
+  vec3 col = vec3(.008, .003, .026);
   float weight = 1.;
+  float footprint = 2.8 / max(1., uResolution.y);
   for (int i = 0; i < 8; i++) {
-    z = abs(z) / clamp(dot(z, z), .22, 2.5) - vec2(.82 + .1 * sin(t * .11), .64);
-    z = rotate(.65 + t * .018) * z;
-    float shape = exp(-abs(length(z) - .75) * 8.);
-    float mist = exp(-dot(z, z) * 1.5);
-    vec3 tint = .5 + .5 * cos(vec3(.3, 2., 4.) + float(i) * .62 + t * .06);
-    col += (shape * .12 + mist * .08) * tint * weight;
-    weight *= .86;
+    float layer = float(i);
+    float scale = 1. / clamp(dot(z, z), .24, 2.5);
+    z = turn * (abs(z) * scale - offset);
+    // Track magnification so the finest filaments fade below pixel size.
+    footprint *= scale;
+    float width = .012 + footprint;
+    float d = abs(length(z) - .72);
+    float filament = .012 / width * exp(-d / width);
+    float glow = exp(-d * 10.) / (1. + footprint * 8.);
+    float light = .5 + .5 * cos(5. * r - t * .88 + layer * .9);
+    vec3 tint = mix(vec3(.09, .73, .88), vec3(.66, .08, .58), .5 + .5 * sin(layer * 1.55 + t * .16));
+    vec3 rim = mix(tint, vec3(1., .69, .32), light * light);
+    col += weight * (tint * glow * .25 + rim * filament * (.64 + light * (.5 + beat)));
+    weight *= .82;
   }
-  return col * (1.2 + uPulse * uIntensity * .3);
+  return col * (1. + .32 * beat) / (1. + .36 * r * r);
 }
 ${additionalEffects}
 vec3 effect(int preset, vec2 p, float t) {
@@ -121,10 +162,7 @@ vec3 effect(int preset, vec2 p, float t) {
   return col;
 }
 void main() {
-  vec2 p = (vUv - .5) * 2.;
-  p.x *= uResolution.x / uResolution.y;
-  // Keep the field immersive on both wide and portrait screens.
-  p *= mix(1., .75, step(uResolution.x, uResolution.y));
+  vec2 p = (vUv - .5) * 2. * effectExtent();
   float t = uTime;
   vec3 col = effect(uPreset, p, t);
   if (uTransition < 1. && uPreviousPreset != uPreset) {
