@@ -1,14 +1,14 @@
 import './style.css';
 import { createVisualizer } from './visualizer.js';
 import { presetNames } from './effects.js';
+import { createShuffle } from './shuffle.js';
 
 const $ = (id) => document.getElementById(id);
 const presets = presetNames;
 $('preset').replaceChildren(...presets.map((name, index) => new Option(name, String(index))));
-let active = 0;
+const shuffle = createShuffle(presets.length);
+const settings = shuffle.state;
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-let intensity = 0.65;
-let tempo = 108;
 let phase = 0;
 let pulse = 0;
 let nextBeat = 0;
@@ -40,11 +40,16 @@ function setPlaying(value) {
 
 }
 function selectPreset(index) {
-  active = (index + presets.length) % presets.length;
-  $('preset').value = String(active);
+  shuffle.select((index + presets.length) % presets.length);
+  syncControls();
 }
 $('preset').addEventListener('change', (event) => selectPreset(Number(event.target.value)));
 $('play').addEventListener('click', () => setPlaying(!playing));
+$('shuffle').addEventListener('click', () => {
+  if (settings.enabled) shuffle.stop();
+  else shuffle.start();
+  syncControls();
+});
 $('fullscreen').addEventListener('click', async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -54,17 +59,31 @@ $('fullscreen').addEventListener('click', async () => {
 document.addEventListener('fullscreenchange', () => {
   $('fullscreen').setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Toggle fullscreen');
 });
+function syncControls() {
+  $('preset').value = String(settings.preset);
+  $('scene').setAttribute('aria-label', `${presets[settings.preset]} visualization`);
+  $('shuffle').setAttribute('aria-pressed', String(settings.enabled));
+  $('shuffle').title = settings.enabled ? 'Turn shuffle off' : 'Shuffle presets every 10–30 seconds';
+  for (const id of ['intensity', 'tempo']) {
+    const input = $(id);
+    const value = Math.round(id === 'intensity' ? settings.intensity * 100 : settings.tempo);
+    if (input.value !== String(value)) input.value = String(value);
+    const label = id === 'intensity' ? `${value}%` : `${value} BPM`;
+    if ($(`${id}-value`).textContent !== label) $(`${id}-value`).textContent = label;
+    input.style.background = `linear-gradient(to right,var(--accent) ${(value - Number(input.min)) / (Number(input.max) - Number(input.min)) * 100}%,#333c2b 0%)`;
+  }
+}
 for (const id of ['intensity', 'tempo']) {
   const input = $(id);
   const update = () => {
+    shuffle.stop();
     const value = Number(input.value);
-    if (id === 'intensity') { intensity = value / 100; $('intensity-value').textContent = `${value}%`; }
-    else { tempo = value; $('tempo-value').textContent = `${value} BPM`; }
-    input.style.background = `linear-gradient(to right,var(--accent) ${(value - Number(input.min)) / (Number(input.max) - Number(input.min)) * 100}%,#333c2b 0%)`;
+    settings[id] = id === 'intensity' ? value / 100 : value;
+    syncControls();
   };
   input.addEventListener('input', update);
-  update();
 }
+syncControls();
 document.addEventListener('keydown', (event) => {
   if (event.code === 'Space' && !['INPUT', 'BUTTON', 'SELECT', 'A'].includes(document.activeElement.tagName)) {
     event.preventDefault(); setPlaying(!playing);
@@ -74,19 +93,25 @@ setPlaying(playing);
 
 try {
   visualizer = createVisualizer($('scene'));
-  visualizer.render(phase, intensity, pulse, active);
+  visualizer.render(phase, settings.intensity, pulse, settings.preset);
 } catch (error) {
   console.error('Visualizer could not start:', error);
   $('fallback').hidden = false;
 }
 let lastTime = performance.now();
+document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
 function animate(now) {
   requestAnimationFrame(animate);
-  const delta = Math.max(0, Math.min((now - lastTime) / 1000, 0.05));
+  const elapsed = Math.max(0, (now - lastTime) / 1000);
+  const delta = Math.min(elapsed, 0.05);
   lastTime = now;
   if (document.hidden) return;
   if (playing) {
-    phase += delta * (tempo / 108);
+    shuffle.update(elapsed);
+    if (settings.enabled) syncControls();
+    const { intensity, tempo } = settings;
+    // Integrate speed instead of multiplying total time by a changing intensity.
+    phase += delta * (tempo / 108) * (0.45 + intensity * 0.55);
     nextBeat -= delta;
     if (nextBeat <= 0) {
       pulse = 0.45 + Math.random() * 0.55;
@@ -95,6 +120,6 @@ function animate(now) {
     pulse *= Math.exp(-delta * 4);
 
   }
-  visualizer?.render(phase, intensity, pulse, active);
+  visualizer?.render(phase, settings.intensity, pulse, settings.preset, settings.previousPreset, settings.transition);
 }
 requestAnimationFrame(animate);

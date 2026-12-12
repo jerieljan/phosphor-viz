@@ -9,6 +9,8 @@ uniform float uTime;
 uniform float uIntensity;
 uniform float uPulse;
 uniform int uPreset;
+uniform int uPreviousPreset;
+uniform float uTransition;
 varying vec2 vUv;
 mat2 rotate(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -96,26 +98,44 @@ vec3 fractal(vec2 p, float t) {
   return col * (1.2 + uPulse * uIntensity * .3);
 }
 ${additionalEffects}
+vec3 effect(int preset, vec2 p, float t) {
+  vec3 col;
+  if (preset == 0) col = nebula(p, t);
+  else if (preset == 1) col = waves(p, t);
+  else if (preset == 2) col = fractal(p, t);
+  else if (preset == 3) col = eclipse(p, t);
+  else if (preset == 4) col = hyperdrive(p, t);
+  else if (preset == 5) col = mercury(p, t);
+  else if (preset == 6) col = ink(p, t);
+  else if (preset == 7) col = crystal(p, t);
+  else if (preset == 8) col = tidal(p, t);
+  else if (preset == 9) col = lava(p, t);
+  else if (preset == 10) col = dunes(p, t);
+  else if (preset == 11) col = fireflies(p, t);
+  else if (preset == 12) col = prism(p, t);
+  else if (preset == 13) col = velocity(p, t);
+  else if (preset == 14) col = lasers(p, t);
+  else if (preset == 15) col = fireworks(p, t);
+  else if (preset == 16) col = thunderstorm(p, t);
+  else col = flames(p, t);
+  return col;
+}
 void main() {
   vec2 p = (vUv - .5) * 2.;
   p.x *= uResolution.x / uResolution.y;
   // Keep the field immersive on both wide and portrait screens.
   p *= mix(1., .75, step(uResolution.x, uResolution.y));
-  float t = uTime * (.45 + uIntensity * .55);
-  vec3 col;
-  if (uPreset == 0) col = nebula(p, t);
-  else if (uPreset == 1) col = waves(p, t);
-  else if (uPreset == 2) col = fractal(p, t);
-  else if (uPreset == 3) col = eclipse(p, t);
-  else if (uPreset == 4) col = hyperdrive(p, t);
-  else if (uPreset == 5) col = mercury(p, t);
-  else if (uPreset == 6) col = ink(p, t);
-  else if (uPreset == 7) col = crystal(p, t);
-  else if (uPreset == 8) col = tidal(p, t);
-  else if (uPreset == 9) col = lava(p, t);
-  else if (uPreset == 10) col = dunes(p, t);
-  else if (uPreset == 11) col = fireflies(p, t);
-  else col = prism(p, t);
+  float t = uTime;
+  vec3 col = effect(uPreset, p, t);
+  if (uTransition < 1. && uPreviousPreset != uPreset) {
+    vec3 previous = effect(uPreviousPreset, p, t);
+    // A soft, moving cloud mask dissolves between two live effects.
+    // Its bounded range ensures exact endpoints without a flash or a dark frame.
+    float progress = uTransition * uTransition * (3. - 2. * uTransition);
+    float smoke = fbm(p * 1.8 + vec2(t * .06, -t * .04));
+    float blend = smoothstep(smoke - .3, smoke + .3, mix(-.3, 1.3, progress));
+    col = mix(previous, col, blend);
+  }
   float vignette = 1. - .35 * smoothstep(.25, 1.35, length(vUv - .5) * 1.7);
   col *= vignette * (.65 + uIntensity * .8);
   col = 1. - exp(-col * 1.8);
@@ -133,6 +153,7 @@ export function createVisualizer(container) {
     uResolution: { value: new THREE.Vector2(1, 1) },
     uTime: { value: 0 }, uIntensity: { value: .65 },
     uPulse: { value: 0 }, uPreset: { value: 0 },
+    uPreviousPreset: { value: 0 }, uTransition: { value: 1 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms,
@@ -152,11 +173,13 @@ export function createVisualizer(container) {
   new ResizeObserver(resize).observe(container);
   resize();
   return {
-    render(time, intensity, pulse, preset) {
+    render(time, intensity, pulse, preset, previousPreset = preset, transition = 1) {
       uniforms.uTime.value = time;
       uniforms.uIntensity.value = intensity;
       uniforms.uPulse.value = pulse;
       uniforms.uPreset.value = preset;
+      uniforms.uPreviousPreset.value = previousPreset;
+      uniforms.uTransition.value = transition;
       renderer.render(scene, camera);
     },
   };

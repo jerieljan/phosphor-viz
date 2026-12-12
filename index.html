@@ -7,6 +7,7 @@
   <div class="controls" id="controls" role="group" aria-label="Visualization controls">
     <button class="icon-button" id="play" aria-label="Pause visualization" title="Play or pause (Space)"><span id="play-icon" aria-hidden="true">Ⅱ</span></button>
     <label class="preset-label"><span class="sr-only">Visualization preset</span><select id="preset"><option value="0">Nebula drift</option><option value="1">Silk waves</option><option value="2">Fractal dream</option></select></label>
+    <button class="shuffle-button" id="shuffle" aria-pressed="false" title="Shuffle presets every 10–30 seconds"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3.5-2 5-5m2-2c1.5-3 3-5 5-5h3m-4-4 4 4-4 4"/></svg><span>Shuffle</span></button>
     <span class="divider" aria-hidden="true"></span>
     <label class="slider-label" for="intensity"><span>Intensity <output id="intensity-value">65%</output></span><input type="range" id="intensity" min="0" max="100" value="65"/></label>
     <label class="slider-label" for="tempo"><span>Tempo <output id="tempo-value">108 BPM</output></span><input type="range" id="tempo" min="60" max="180" value="108"/></label>
