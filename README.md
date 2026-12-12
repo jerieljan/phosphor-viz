@@ -42,33 +42,42 @@ npm run preview
 
 ## Presets
 
-| Preset | Visual style |
-| --- | --- |
-| Nebula drift | A star shines through a twisting dust lane between blue and red clouds |
-| Silk waves | Teal and violet ribbons fold over one another, revealing fine threads |
-| Fractal dream | Six mirrored petals twist into smaller glowing filaments |
-| Solar eclipse | A flare travels along a dark disc rimmed with golden plasma |
-| Hyperdrive | Curved star trails stream from a drifting vanishing point |
-| Liquid mercury | Cool reflections and copper highlights ripple across liquid metal |
-| Ink garden | Translucent washes bleed into warm, textured paper |
-| Crystal cavern | Moving light catches the beveled edges of blue and green crystals |
-| Tidal glass | Sunbeams filter through ripples and drifting particles |
-| Lava lantern | Bright molten drops merge and separate under a soft reflection |
-| Desert contours | Sunlit ridges drift past one another, revealing ripples in the sand |
-| Firefly forest | Gold and green lights drift between tree trunks in the mist |
-| Prism dance | Six rotating arms of cut glass split light into rainbow edges |
-| Velocity streaks | Cyan and crimson trails bank together at different speeds |
-| Laser ballet | Four laser fans sweep smoothly through haze and reflect off a wet stage |
-| Firework bloom | Rings and cascading sparks light up a harbor skyline and ripple across the water |
-| Thunderstorm | Forked lightning lights up windblown curtains of rain behind pine-covered ridges |
-| Ember flames | Flames curl up from glowing cracks in a bed of coals, carrying sparks and ash |
-| Rain at the window | Heavy rain streaks past a window as beads of water bend the light from a distant town |
-| Gravity well | A glowing disc of gas bends around a black hole, with bright filaments tracing its orbit |
-| Neon express | Streetlights race past as a striped sunset and a neon skyline reflect on wet asphalt |
-| Moon jellies | Translucent jellyfish pulse and trail luminous tentacles through shafts of blue light |
-| Crimson flight | A flock crosses a red sun above layers of misty mountains and pine forests |
-| Signal knot | Over 165,000 colored particles braid into a rotating knot and shed sparks on each turn |
+| Preset | Visual style | Original model | Thinking level |
+| --- | --- | --- | --- |
+| Nebula drift | A star shines through a twisting dust lane between blue and red clouds | GPT-6 Astra | Medium |
+| Silk waves | Teal and violet ribbons fold over one another, revealing fine threads | GPT-6 Astra | Medium |
+| Fractal dream | Six mirrored petals twist into smaller glowing filaments | GPT-6 Astra | Medium |
+| Solar eclipse | A flare travels along a dark disc rimmed with golden plasma | GPT-6 Astra | Medium |
+| Hyperdrive | Curved star trails stream from a drifting vanishing point | GPT-6 Astra | Medium |
+| Liquid mercury | Cool reflections and copper highlights ripple across liquid metal | GPT-6 Astra | Medium |
+| Ink garden | Translucent washes bleed into warm, textured paper | GPT-6 Astra | Medium |
+| Crystal cavern | Moving light catches the beveled edges of blue and green crystals | GPT-6 Astra | Medium |
+| Tidal glass | Sunbeams filter through ripples and drifting particles | GPT-6 Astra | Medium |
+| Lava lantern | Bright molten drops merge and separate under a soft reflection | GPT-6 Astra | Medium |
+| Desert contours | Sunlit ridges drift past one another, revealing ripples in the sand | GPT-6 Astra | Medium |
+| Firefly forest | Gold and green lights drift between tree trunks in the mist | GPT-6 Astra | Medium |
+| Prism dance | Six rotating arms of cut glass split light into rainbow edges | GPT-6 Astra | Medium |
+| Velocity streaks | Cyan and crimson trails bank together at different speeds | GPT-6 Astra | High |
+| Laser ballet | Four laser fans sweep smoothly through haze and reflect off a wet stage | GPT-6 Astra | High |
+| Firework bloom | Rings and cascading sparks light up a harbor skyline and ripple across the water | GPT-6 Astra | High |
+| Thunderstorm | Forked lightning lights up windblown curtains of rain behind pine-covered ridges | GPT-6 Astra | High |
+| Ember flames | Flames curl up from glowing cracks in a bed of coals, carrying sparks and ash | GPT-6 Astra | High |
+| Rain at the window | Heavy rain streaks past a window as beads of water bend the light from a distant town | GPT-6.3 Astra | Medium |
+| Gravity well | A glowing disc of gas bends around a black hole, with bright filaments tracing its orbit | GPT-6.3 Astra | High |
+| Neon express | Streetlights race past as a striped sunset and a neon skyline reflect on wet asphalt | GPT-6.3 Astra | High |
+| Moon jellies | Translucent jellyfish pulse and trail luminous tentacles through shafts of blue light | GPT-6.3 Astra | High |
+| Crimson flight | A flock crosses a red sun above layers of misty mountains and pine forests | GPT-6.3 Astra | High |
+| Signal knot | Over 165,000 colored particles braid into a rotating knot and shed sparks on each turn | GPT-6.3 Astra | High |
 
 `src/effects.js` lists the preset names and defines additional shaders. `src/scenes.js` draws Gravity well through Crimson flight. `src/signalKnot.js` renders the particles into a texture so Signal knot can dissolve into any other preset.
 
 Tempo controls animation speed and intensity controls brightness. Several presets also respond directly to the simulated beat. Laser ballet follows the tempo continuously so the beams stay steady between sweeps. Lightning illuminates nearby clouds, with pauses between strikes.
+
+### Implementation history
+
+The model and thinking level come from the implementation sessions in Codex Desktop and T3 Code. The dates below refer to when the work was done.
+
+- **September 30, 2026.** GPT-6 Astra (medium) built the original three presets (`e343268`) and added ten more, from Solar eclipse through Prism dance (`d5feed8`). GPT-6 Luna ran both commits in OpenCode after the implementation was staged.
+- **October 13, 2026.** GPT-6 Astra (high) added five presets, from Velocity streaks through Ember flames, and built shuffle with smoky transitions. The October Codex checkpoint matches the work later committed on December 12 as `f8a8c11`.
+- **December 12, 2026.** GPT-6.3 Astra (medium) enhanced all 18 existing presets (`fa0e124`). It then refined Laser ballet, Firework bloom, Thunderstorm, and Ember flames again and added Rain at the window (`c8e76c5`).
+- **December 12, 2026.** GPT-6.3 Astra (high) added Gravity well, Neon express, Moon jellies, Crimson flight, and Signal knot (`0d347c2`).
