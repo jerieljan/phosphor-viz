@@ -4,7 +4,8 @@ export const presetNames = [
   'Hyperdrive', 'Liquid mercury', 'Ink garden', 'Crystal cavern',
   'Tidal glass', 'Lava lantern', 'Desert contours', 'Firefly forest', 'Prism dance',
   'Velocity streaks', 'Laser ballet', 'Firework bloom', 'Thunderstorm', 'Ember flames',
-  'Rain at the window',
+  'Rain at the window', 'Gravity well', 'Neon express', 'Moon jellies', 'Crimson flight',
+  'Signal knot',
 ];
 
 export const additionalEffects = /* glsl */ `

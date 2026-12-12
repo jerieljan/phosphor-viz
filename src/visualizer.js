@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { additionalEffects } from './effects.js';
+import { additionalEffects, presetNames } from './effects.js';
+import { scenes } from './scenes.js';
+import { createSignalKnot } from './signalKnot.js';
+
+const knotPreset = presetNames.indexOf('Signal knot');
 
 // Full-screen procedural fields: layered noise forms clouds and ribbons without a wire mesh.
 const fragmentShader = /* glsl */ `
@@ -11,6 +15,7 @@ uniform float uPulse;
 uniform int uPreset;
 uniform int uPreviousPreset;
 uniform float uTransition;
+uniform sampler2D uKnot;
 varying vec2 vUv;
 // Half the visible field, in the same coordinates as every preset.
 vec2 effectExtent() {
@@ -139,6 +144,7 @@ vec3 fractal(vec2 p, float t) {
   return col * (1. + .32 * beat) / (1. + .36 * r * r);
 }
 ${additionalEffects}
+${scenes}
 vec3 effect(int preset, vec2 p, float t) {
   vec3 col;
   if (preset == 0) col = nebula(p, t);
@@ -159,7 +165,18 @@ vec3 effect(int preset, vec2 p, float t) {
   else if (preset == 15) col = fireworks(p, t);
   else if (preset == 16) col = thunderstorm(p, t);
   else if (preset == 17) col = flames(p, t);
-  else col = rainWindow(p, t);
+  else if (preset == 18) col = rainWindow(p, t);
+  else if (preset == 19) col = gravityWell(p, t);
+  else if (preset == 20) col = neonExpress(p, t);
+  else if (preset == 21) col = moonJellies(p, t);
+  else if (preset == 22) col = crimsonFlight(p, t);
+  else {
+    // The lower-resolution mip levels spread light around bright strands.
+    col = textureLod(uKnot, vUv, 0.).rgb
+        + textureLod(uKnot, vUv, 2.5).rgb * .65
+        + textureLod(uKnot, vUv, 4.3).rgb * .38
+        + vec3(.002, .002, .009);
+  }
   return col;
 }
 void main() {
@@ -193,7 +210,9 @@ export function createVisualizer(container) {
     uTime: { value: 0 }, uIntensity: { value: .65 },
     uPulse: { value: 0 }, uPreset: { value: 0 },
     uPreviousPreset: { value: 0 }, uTransition: { value: 1 },
+    uKnot: { value: null },
   };
+  let renderKnot;
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -219,6 +238,10 @@ export function createVisualizer(container) {
       uniforms.uPreset.value = preset;
       uniforms.uPreviousPreset.value = previousPreset;
       uniforms.uTransition.value = transition;
+      if (preset === knotPreset || (transition < 1 && previousPreset === knotPreset)) {
+        renderKnot ??= createSignalKnot(renderer, camera, uniforms);
+        uniforms.uKnot.value = renderKnot();
+      }
       renderer.render(scene, camera);
     },
   };

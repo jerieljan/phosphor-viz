@@ -17,7 +17,7 @@ Open the local URL shown by Vite.
 
 Move the pointer, tap the screen, or use the keyboard to reveal a small control bar. It fades after 2.4 seconds of inactivity and stays visible while a control has keyboard focus or a slider is being dragged.
 
-- Choose from nineteen distinct visual presets.
+- Choose from 24 visual presets.
 - Toggle **Shuffle** to switch to a different preset every 10–30 seconds with a three-second smoky dissolve. Each interval includes the dissolve. Intensity starts at a random 25–85% and tempo at 75–150 BPM, then each gradually rises or falls by a random 10–25% of its current value per interval, within the sliders’ limits.
 - Play or pause with the button or the space bar.
 - Adjust intensity and tempo (60–180 beats per minute).
@@ -63,5 +63,12 @@ npm run preview
 | Thunderstorm | Forked lightning lights up windblown curtains of rain behind pine-covered ridges |
 | Ember flames | Flames curl up from glowing cracks in a bed of coals, carrying sparks and ash |
 | Rain at the window | Heavy rain streaks past a window as beads of water bend the light from a distant town |
+| Gravity well | A glowing disc of gas bends around a black hole, with bright filaments tracing its orbit |
+| Neon express | Streetlights race past as a striped sunset and a neon skyline reflect on wet asphalt |
+| Moon jellies | Translucent jellyfish pulse and trail luminous tentacles through shafts of blue light |
+| Crimson flight | A flock crosses a red sun above layers of misty mountains and pine forests |
+| Signal knot | Over 165,000 colored particles braid into a rotating knot and shed sparks on each turn |
 
-The additional shader effects and the shared preset names are in `src/effects.js`. Tempo controls animation speed and intensity controls brightness. Several presets also respond directly to the simulated beat. Laser ballet follows the tempo continuously so the beams stay steady between sweeps. Lightning illuminates nearby clouds, with pauses between strikes.
+`src/effects.js` lists the preset names and defines additional shaders. `src/scenes.js` draws Gravity well through Crimson flight. `src/signalKnot.js` renders the particles into a texture so Signal knot can dissolve into any other preset.
+
+Tempo controls animation speed and intensity controls brightness. Several presets also respond directly to the simulated beat. Laser ballet follows the tempo continuously so the beams stay steady between sweeps. Lightning illuminates nearby clouds, with pauses between strikes.
