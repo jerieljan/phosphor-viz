@@ -17,7 +17,7 @@ Open the local URL shown by Vite.
 
 Move the pointer, tap the screen, or use the keyboard to reveal a small control bar. It fades after 2.4 seconds of inactivity and stays visible while a control has keyboard focus or a slider is being dragged.
 
-- Choose from eighteen distinct visual presets.
+- Choose from nineteen distinct visual presets.
 - Toggle **Shuffle** to switch to a different preset every 10–30 seconds with a three-second smoky dissolve. Each interval includes the dissolve. Intensity starts at a random 25–85% and tempo at 75–150 BPM, then each gradually rises or falls by a random 10–25% of its current value per interval, within the sliders’ limits.
 - Play or pause with the button or the space bar.
 - Adjust intensity and tempo (60–180 beats per minute).
@@ -58,9 +58,10 @@ npm run preview
 | Firefly forest | Gold and green lights drift between tree trunks in the mist |
 | Prism dance | Six rotating arms of cut glass split light into rainbow edges |
 | Velocity streaks | Cyan and crimson trails bank together at different speeds |
-| Laser ballet | Four mirrored laser fans sweep through haze and open on the beat |
-| Firework bloom | Double rings, round bursts, and falling golden trails light up the smoke |
-| Thunderstorm | Branching lightning illuminates windblown rain above a misty ridge |
-| Ember flames | Golden jets curl against red flames as sparks rise in the wind |
+| Laser ballet | Four laser fans sweep smoothly through haze and reflect off a wet stage |
+| Firework bloom | Rings and cascading sparks light up a harbor skyline and ripple across the water |
+| Thunderstorm | Forked lightning lights up windblown curtains of rain behind pine-covered ridges |
+| Ember flames | Flames curl up from glowing cracks in a bed of coals, carrying sparks and ash |
+| Rain at the window | Heavy rain streaks past a window as beads of water bend the light from a distant town |
 
-The fifteen additional shader effects and the shared preset names are in `src/effects.js`. Each preset uses a different spatial pattern and motion; tempo controls their animation speed and intensity controls their brightness. Several also respond directly to the simulated beat. Lightning illuminates nearby clouds, with pauses between strikes.
+The additional shader effects and the shared preset names are in `src/effects.js`. Tempo controls animation speed and intensity controls brightness. Several presets also respond directly to the simulated beat. Laser ballet follows the tempo continuously so the beams stay steady between sweeps. Lightning illuminates nearby clouds, with pauses between strikes.

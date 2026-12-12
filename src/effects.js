@@ -4,6 +4,7 @@ export const presetNames = [
   'Hyperdrive', 'Liquid mercury', 'Ink garden', 'Crystal cavern',
   'Tidal glass', 'Lava lantern', 'Desert contours', 'Firefly forest', 'Prism dance',
   'Velocity streaks', 'Laser ballet', 'Firework bloom', 'Thunderstorm', 'Ember flames',
+  'Rain at the window',
 ];
 
 export const additionalEffects = /* glsl */ `
@@ -340,41 +341,54 @@ vec3 velocity(vec2 p, float t) {
 }
 vec3 lasers(vec2 p, float t) {
   vec2 extent = effectExtent();
-  float aspect = extent.x / extent.y;
-  float beat = uPulse * uIntensity;
-  float haze = fbm(p * 2.2 + vec2(t * .1, -t * .16));
-  float wisps = noise(p * vec2(3., 8.) + vec2(-t * .15, t * .32));
-  vec3 col = vec3(.003, .005, .02) + vec3(.012, .023, .051) * haze;
-  // Mirrored pairs cross at different heights, then open on the beat.
+  vec2 uv = p / extent;
+  float floorY = -.63;
+  float reflection = max(floorY - uv.y, 0.);
+  float ripple = noise(p * vec2(8., 125.) + vec2(.3, 1.4) * t);
+  float y = abs(uv.y - floorY);
+  float x = uv.x + reflection * (ripple - .5) * .28;
+  float fog = fbm(p * vec2(1.6, 2.5) + vec2(-.09, .05) * t);
+  vec3 col = vec3(.002, .004, .017) + vec3(.035, .024, .09) * fog * fog;
+  vec3 light = vec3(0.);
+  // Steer the fans continuously. An instantaneous beat would displace
+  // distant beam tips by many pixels in a single frame.
   for (int i = 0; i < 4; i++) {
     float side = i < 2 ? 1. : -1.;
     float outer = (i == 0 || i == 3) ? 1. : 0.;
-    vec2 source = vec2(-side * (.28 + .58 * outer), -.74 - .17 * outer) * extent;
-    vec2 delta = p - source;
-    float r = length(delta);
-    float swing = sin(t * .62 + outer * 2.1);
-    float sweep = atan(aspect * (side * (.25 + .18 * outer + .34 * swing) + .11 * sin(t * .85)));
-    float spread = (.078 + .031 * cos(t * .91 + outer * 3.) + .018 * beat)
-                 * clamp(aspect, .55, 1.25);
-    vec3 tint = .5 + .5 * cos(vec3(0., 2.1, 4.2) + float(i) * 1.52 + t * .16);
-    // Sample the nearest shaft so overlapping beams never wash out the source.
-    float fan = (atan(delta.x, max(.0001, delta.y)) - sweep) / spread;
-    float ray = clamp(floor(fan + .5), -4., 4.);
-    float d = abs(fan - ray) * spread * r;
-    float sheet = 1. - smoothstep(3.4, 5.2, abs(fan));
-    float chase = .5 + .5 * cos(ray * 1.2 - t * 3. + outer * 2.);
-    float width = max(.0017 + .0008 * r, 1.4 / uResolution.y);
-    float core = exp(-d / width) * (.48 + .56 * chase + .4 * beat);
-    float mist = sheet * (.035 + .19 * haze * wisps) + exp(-d * 57.) * (.12 + .21 * haze);
-    float visibility = smoothstep(0., .055, delta.y) * exp(-r * .26) * (.7 + .3 * outer);
-    col += (tint * (core + mist) + vec3(.14 * core * chase)) * visibility;
-    col += tint * exp(-r * 22.) * .62 + vec3(.87, .95, 1.) * exp(-r * 112.);
+    float dx = x + side * (.24 + .56 * outer);
+    float swing = .5 + .5 * sin(t * .31 + outer * 2.6);
+    float aim = side * (.04 + .36 * swing + .24 * outer) + .105 * sin(t * .24);
+    float spread = .065 + .055 * (.5 + .5 * cos(t * .34 + 3. * outer));
+    float stepX = spread * y;
+    float fan = (dx - y * aim) / max(.0001, stepX);
+    float ray = clamp(floor(fan + .5), -3., 3.);
+    float d = abs(dx - y * aim - ray * stepX) * extent.x;
+    float width = (.0025 + .002 * y) * min(1., extent.x) + .8 / uResolution.y;
+    float beam = exp(-d * d / (width * width));
+    float halo = exp(-d * 50. / min(1., extent.x));
+    float veil = 1. - smoothstep(2.3, 4.4, abs(fan));
+    float radial = length(vec2(dx, y) * extent);
+    float sheen = .65 + .35 * cos(ray * .94 - t * .72 + outer);
+    vec3 tint = mix(vec3(.015, .85, 1.), vec3(.69, .065, 1.),
+                    .5 + .5 * sin(t * .19 + float(i) * 1.65));
+    tint += vec3(.34, .12, .015) * outer;
+    light += (tint * (veil * (.055 + .41 * fog * fog) + .29 * halo
+              + .66 * beam * sheen) + .16 * beam * sheen) * exp(-radial * .41);
+    light += tint * exp(-radial * 16.) + vec3(1.) * exp(-radial * 93.) * 2.;
   }
-  return col + stars(p + vec2(t * .015, -t * .025)) * haze * .22;
+  if (reflection > 0.) light *= (.25 + .65 * ripple) * exp(-reflection * 6.);
+  return col + light;
 }
 vec3 fireworks(vec2 p, float t) {
   vec2 extent = effectExtent();
   float beat = uPulse * uIntensity;
+  // Reflect the same shells across a harbor, breaking their trails into ripples.
+  float water = max(-.61 - p.y / extent.y, 0.);
+  if (water > 0.) {
+    float ripple = noise(vec2(p.x * 11., water * 190. - t * 1.6));
+    p.x += (ripple - .5) * (.045 + water * .62);
+    p.y = extent.y * (-.61 + water * 3.7 + .19 * (ripple - .5));
+  }
   float sky = smoothstep(-extent.y, extent.y, p.y);
   float smoke = fbm(p * 1.8 + vec2(t * .035, -t * .055));
   float wisps = fbm(p * 3.4 + vec2(-t * .04, t * .025));
@@ -390,17 +404,20 @@ vec3 fireworks(vec2 p, float t) {
     float kind = mod(cycle + k, 3.);
     float ring = 1. - step(.5, kind);
     float willow = step(1.5, kind);
-    vec2 center = vec2((hash(vec2(cycle, k + 2.)) - .5) * extent.x * (1.65 - .55 * foreground),
-                       mix(.1, .7, seed) * extent.y - foreground * .15);
+    // Stagger the big bursts left, center and right so they can open fully.
+    float lane = mod(k + cycle, 3.) - 1.;
+    float x = hash(vec2(cycle, k + 2.)) - .5;
+    vec2 center = vec2(mix(1.65 * x, lane * .49 + x * .24, foreground) * extent.x,
+                       mix(.02, .55, seed) * extent.y);
     vec3 tint = .5 + .5 * cos(vec3(0., 2.1, 4.2) + seed * 6.28 + k);
     tint = mix(tint, vec3(1., .55, .12), .15);
     float launch = clamp(age / .6, 0., 1.);
-    vec2 rocket = mix(vec2(center.x - .12, -extent.y - .15), center, launch);
+    vec2 rocket = mix(vec2(center.x - .12, -.61 * extent.y), center, launch);
     float rocketFade = 1. - smoothstep(.5, .63, age);
     col += vec3(1., .55, .15) * exp(-trailDistance(p, rocket, rocket - vec2(.018, .24)) * 180.) * rocketFade;
     float burst = max(age - .6, 0.);
     float alive = smoothstep(0., .04, burst) * (1. - smoothstep(1.6, 3.9, burst));
-    float scale = mix(.48, 1.05, foreground) * min(1., extent.x * 1.4);
+    float scale = mix(.37, .83, foreground) * min(extent.y, extent.x * 1.24);
     float gravity = mix(.045, .085, foreground) * (1. + .45 * willow);
     float expansion = 1. - exp(-burst * 1.25);
     vec2 fallingCenter = center - vec2(0., gravity * burst * burst);
@@ -423,15 +440,39 @@ vec3 fireworks(vec2 p, float t) {
         vec2 head = fallingCenter + velocity * expansion;
         vec2 tail = center + velocity * (1. - exp(-previous * 1.25))
           - vec2(0., gravity * previous * previous);
-        float d = trailDistance(p, tail, head);
-        float twinkle = .7 + .3 * sin(j * 7. + burst * 13.);
-        float brightness = mix(.5, 1., foreground) * alive * twinkle * (1. + .45 * beat);
-        vec3 sparkTint = mix(tint, vec3(1., .55, .12), max(.78 * willow, smoothstep(1.3, 3.7, burst) * .6));
+        // Bend the trail through its ballistic midpoint and break it into
+        // fading flecks. The bright star at its tip moves independently.
+        vec2 axis = head - tail;
+        float along = clamp(dot(p - tail, axis) / max(.000001, dot(axis, axis)), 0., 1.);
+        vec2 arc = mix(tail, head, along);
+        arc.y += gravity * (burst - previous) * (burst - previous) * along * (1. - along);
+        float d = length(p - arc);
+        float grain = .5 + .5 * cos(42. * along + j * 31. - burst * 8.);
+        float twinkle = .72 + .28 * sin(j * 7. + burst * 8.);
+        float brightness = mix(.64, 1., foreground) * alive * twinkle;
+        vec3 sparkTint = mix(tint, vec3(1., .47, .075), max(.91 * willow, smoothstep(1., 3., burst) * .68));
         sparkTint = mix(sparkTint, tint.zxy, inner);
-        col += sparkTint * (exp(-d * mix(340., 220., foreground)) + .16 * exp(-d * 55.)) * brightness;
-        col += vec3(1., .85, .6) * exp(-length(p - head) * 320.) * brightness * .65;
+        float width = max(mix(.0018, .0032, foreground), .85 / uResolution.y);
+        float trail = exp(-d / width) * (.18 + grain * grain + along) * 1.55;
+        col += sparkTint * (trail + .22 * exp(-d * 58.)) * brightness;
+        col += mix(sparkTint, vec3(1., .94, .76), .66) * exp(-length(p - head) / (width * 1.5))
+             * brightness * (2.6 + beat);
       }
     }
+  }
+  // A dark waterfront gives even the most distant shells a sense of scale.
+  float y = vUv.y * 2. - 1. + .61;
+  float block = floor(p.x * 24.);
+  float roof = .025 + .13 * pow(hash(vec2(block, 32.)), 3.);
+  if (y >= 0. && y < roof) {
+    vec2 window = vec2(p.x * 96., y * 95.);
+    float lit = step(.73, hash(floor(window))) * step(.47, fract(window.x)) * step(.55, fract(window.y));
+    col = .065 * col + vec3(.004, .006, .018) + vec3(.65, .32, .09) * lit;
+  }
+  if (water > 0.) {
+    float glint = noise(vec2(p.x * 17., water * 260. + t * 1.2));
+    col *= .14 + .82 * glint * glint;
+    col += vec3(.64, .26, .055) * exp(-water * 12.) * glint * pow(hash(vec2(block, 8.)), 6.);
   }
   return col;
 }
@@ -441,33 +482,37 @@ float lightningNoise(float y, float seed) {
 }
 float lightningPath(float y, float seed) {
   return (lightningNoise(y * 7., seed) - .5) * .3
-    + (lightningNoise(y * 23., seed + 3.) - .5) * .12;
+    + (lightningNoise(y * 23., seed + 3.) - .5) * .12
+    + (lightningNoise(y * 71., seed + 6.) - .5) * .036;
 }
 vec3 thunderstorm(vec2 p, float t) {
-  vec2 extent = effectExtent();
+  // Use viewport height as the unit on both sides of the portrait breakpoint.
+  float aspect = uResolution.x / uResolution.y;
+  p /= effectExtent().y;
   float clock = t * .48;
   float strike = floor(clock), age = fract(clock);
   float seed = hash(vec2(strike, 91.));
   float flash = smoothstep(.02, .065, age) * (1. - smoothstep(.08, .27, age));
-  float yView = p.y / extent.y;
-  float cloud = fbm(p * vec2(1.9, 3.4) + vec2(t * .12, -t * .03));
-  float mist = fbm(p * vec2(1.4, 3.) + vec2(t * .18, t * .04));
-  // A backlit shelf of cloud rolls across a pale break above the hills.
-  float shelf = yView - .28 + (cloud - .5) * 1.65 + (mist - .5) * .6;
-  float canopy = smoothstep(-.32, .3, shelf);
-  float horizon = exp(-abs(yView + .48) * 2.3);
-  vec3 col = vec3(.014, .032, .064) + vec3(.07, .16, .19) * horizon * (.5 + mist);
-  col = mix(col, vec3(.006, .011, .027) + vec3(.04, .06, .1) * (1. - cloud), canopy);
-  col += vec3(.036, .06, .1) * exp(-abs(shelf) * 5.) * (.6 + .25 * uPulse * uIntensity);
-  float origin = (seed - .5) * extent.x * 1.4;
+  float yView = p.y;
+  vec2 wind = p * vec2(1.45, 2.6) + vec2(t * .09, -t * .025);
+  float mist = fbm(wind * .7 + vec2(t * .07, t * .04));
+  float cloud = fbm(wind + 1.85 * mist);
+  float billow = fbm(wind * 2.1 + vec2(cloud * 2., mist));
+  float shelf = yView - .16 + (cloud - .5) * 1.8 + (billow - .5) * .65;
+  float canopy = smoothstep(-.27, .18, shelf);
+  float horizon = exp(-abs(yView + .35) * 2.8);
+  vec3 col = vec3(.024, .045, .098) + vec3(.13, .27, .32) * horizon * (.38 + mist);
+  float rim = exp(-abs(shelf + .06) * 4.) * (.32 + billow);
+  col = mix(col, vec3(.004, .007, .024) + vec3(.07, .09, .16) * billow * billow, canopy);
+  col += vec3(.085, .125, .19) * rim;
+  float origin = (seed - .5) * aspect * 1.4;
   float bolt = origin + lightningPath(p.y, strike);
   float d = abs(p.x - bolt);
-  float height = smoothstep(-extent.y * .82, -extent.y * .6, p.y)
-    * (1. - smoothstep(extent.y * .65, extent.y * .92, p.y));
+  float height = smoothstep(-.82, -.6, p.y) * (1. - smoothstep(.65, .92, p.y));
   float glow = (exp(-d * 350.) + exp(-d * 60.) * .4) * height;
   for (int i = 0; i < 4; i++) {
     float k = float(i);
-    float forkY = extent.y * (.5 - k * .28);
+    float forkY = .5 - k * .28;
     float drop = forkY - p.y;
     float side = mod(k, 2.) * 2. - 1.;
     float fork = origin + lightningPath(forkY, strike) + side * drop * (.5 + seed * .4)
@@ -478,56 +523,206 @@ vec3 thunderstorm(vec2 p, float t) {
   col += vec3(.5, .65, 1.) * glow * flash * (1.1 + uIntensity * .5);
   // Local cloud illumination, rather than a full-screen white flash.
   float spill = exp(-abs(p.x - origin) * 2.) * flash;
-  col += vec3(.12, .18, .32) * spill * canopy * cloud;
-  float gust = .22 + .1 * sin(t * .43) + .045 * sin(t * .91);
-  float ridge = -.65 + .32 * (noise(vec2(p.x * 2., 8.)) - .5)
-                     + .09 * (noise(vec2(p.x * 11., 5.)) - .5);
-  col *= .22 + .78 * smoothstep(ridge - .01, ridge + .01, yView);
-  col += vec3(.025, .04, .065) * mist * (1. - canopy * .6);
-  // Each depth layer has its own wind, drop width, length, and speed.
-  // Random offsets and speeds per column prevent a repeating rain lattice.
-  for (int layer = 0; layer < 5; layer++) {
-    float k = float(layer), depth = k / 4.;
-    float scaleX = mix(65., 13., depth), scaleY = mix(9., 3.2, depth);
-    float slant = gust + (depth - .5) * .14;
-    vec2 rain = vec2(p.x + p.y * slant + t * .035 * depth, p.y) * vec2(scaleX, scaleY);
-    float column = floor(rain.x);
-    float columnSeed = hash(vec2(column, k + 61.));
-    rain.y += t * mix(6., 11., depth) * (.65 + columnSeed * .8) + columnSeed * 17.;
-    vec2 cell = vec2(column, floor(rain.y));
-    float seedRain = hash(cell + k * 19.);
-    vec2 local = fract(rain);
-    float x = .15 + .7 * hash(cell + 8. + k);
-    float y = .65 + .12 * hash(cell + 24.);
-    float dropLength = mix(.16, .6, depth) * (.65 + .35 * hash(cell + 43.));
-    float width = mix(.0012, .0035, depth) * (.65 + seedRain * .8);
-    width = max(width, extent.y / uResolution.y * .8);
-    float across = (local.x - x) / scaleX;
-    float line = exp(-across * across / (width * width))
-      * smoothstep(y - dropLength, y, local.y) * (1. - smoothstep(y, y + .05, local.y));
-    float density = .48 + .12 * sin(t * .3 + k * 1.7);
-    float light = (.24 + depth * .72 + .72 * spill) * (.55 + mist);
-    col += vec3(.19, .3, .45) * line * step(density, seedRain) * light;
+  col += vec3(.44, .47, .85) * spill * (rim + .24 * canopy) * (.42 + cloud);
+  // At valley scale, a downpour reads as a moving veil below the clouds.
+  // Wind carries it to the right as it falls, with more drift near the ground.
+  float fall = max(.35 - yView, 0.);
+  float shear = fall * (.16 + .045 * sin(t * .32)) + .065 * fall * fall;
+  float crosswind = p.x - shear - t * .048;
+  float band = noise(vec2(crosswind * 3.6, yView * .72 + t * .09));
+  float rain = 0.;
+  for (int i = 0; i < 3; i++) {
+    float k = float(i);
+    float x = crosswind + .019 * k * fall + .012 * sin(3. * p.x + t * .4 + k);
+    vec2 flow = vec2(x, yView + t * (.38 + .1 * k));
+    float strands = noise(flow * vec2(32. + 42. * k, 3.8 + 3.2 * k));
+    rain += strands * strands / (1. + k);
   }
+  float veil = (1. - smoothstep(-.32, .16, shelf)) * (.28 + .72 * smoothstep(.06, .74, band))
+             * (1. - smoothstep(.08, .55, yView));
+  vec3 rainLight = vec3(.102, .205, .285) * (.56 + horizon)
+                 + vec3(.38, .49, .82) * spill;
+  col *= 1. - .46 * veil;
+  col += rainLight * veil * (.09 + .49 * rain);
+  // Receding ranges fade into the valley fog. Grazing light picks out
+  // the broken rock faces on the far side of the valley.
+  for (int i = 0; i < 3; i++) {
+    float layer = float(i);
+    float x = p.x * (1.4 + .4 * layer) + 13.7 * layer;
+    float ridge = -.39 - .21 * layer + .27 * abs(p.x / aspect)
+                + .52 * (fbm(vec2(x, 21.)) - .5);
+    float below = ridge - yView;
+    float rock = noise(vec2(x * 17. + 14. * below, yView * 5.));
+    vec3 mountain = mix(vec3(.048, .097, .16), vec3(.003, .009, .023), layer * .5);
+    mountain *= .53 + rock * .75 + spill;
+    float fog = smoothstep(.02, .32, below) * mist * (2. - layer);
+    mountain += vec3(.075, .125, .155) * fog;
+    mountain += rainLight * fog * veil * (.19 + .18 * rain);
+    col = mix(col, mountain, smoothstep(-.006, .006, below));
+    if (i == 2) {
+      // Uneven conifer silhouettes along the nearest ridge.
+      float tree = p.x * 39.;
+      float h = .04 + .16 * hash(vec2(floor(tree), 41.));
+      float v = max(0., (yView - ridge) / h);
+      float branch = (.47 + .12 * fract(v * 5.)) * (1. - v);
+      float crown = smoothstep(-.03, .03, branch - abs(fract(tree) - .5));
+      col *= 1. - .88 * mix(crown, 1., smoothstep(0., .04, below));
+    }
+  }
+  // Warm pinpoints from the valley show through the rain.
+  vec2 town = vec2(p.x * 63., (yView + .63 + .04 * sin(p.x * 8.)) * 94.);
+  float lamps = step(.82, hash(floor(town))) * exp(-abs(town.y) * .62 - abs(p.x) * 2.);
+  col += vec3(1., .43, .105) * lamps * exp(-length(fract(town) - .5) * 5.);
   return col;
 }
+// The first two channels bend the view through the glass. The third
+// records the water coverage for reflections along the edges of the drops.
+vec3 windowDrops(vec2 p, float t, float scale, float speed) {
+  vec2 grid = p * scale;
+  float column = floor(grid.x);
+  float seed = hash(vec2(column, scale));
+  float phase = t * speed * (.5 + seed);
+  float travel = phase + .12 * sin(phase * 6. + seed * 12.);
+  grid.y = grid.y * .24 + travel + seed * 27.;
+  vec2 id = floor(grid);
+  float size = hash(id + scale);
+  vec2 local = fract(grid) - .5;
+  local.y *= 4.16667;
+  local.x -= .45 * (hash(id + 13.) - .5) + .056 * sin(p.y * 32. + seed * 42.);
+  float radius = .055 + .122 * size;
+  vec2 q = local / radius;
+  q.y *= 1. - .28 * speed;
+  q.x *= 1. + .24 * clamp(q.y, -.8, 1.);
+  float r = length(q);
+  float body = 1. - smoothstep(.79, 1., r);
+  float trail = exp(-abs(local.x) * 22.) * smoothstep(0., .22, local.y)
+              * (1. - smoothstep(.25, 2., local.y)) * speed;
+  return vec3(q * body + vec2(tanh(local.x * 65.) * trail * .74, 0.), body + .34 * trail);
+}
+
+vec3 rainWindow(vec2 p, float t) {
+  p /= effectExtent().y;
+  float aspect = uResolution.x / uResolution.y;
+  // A slow lateral camera move. The pane and its droplets share one plane,
+  // while progressively more distant layers shift less in the same direction.
+  float sway = min(.095, .06 * aspect) * sin(t * .38);
+  vec2 distant = p + vec2(.08 * sway, 0.);
+  p.x += sway;
+  vec3 water = windowDrops(p, t, 5.7, .86) + windowDrops(p + 3.7, t, 10.2, .61);
+  water += windowDrops(p, t, 20., 0.) * .73 + windowDrops(p, t, 39., 0.) * .42;
+  vec2 view = distant - water.xy * .115;
+  float x = view.x, y = view.y;
+  float cloud = fbm(view * vec2(1.6, 3.2) + vec2(-.06, .025) * t);
+  float mist = exp(-abs(y + .14) * 2.6);
+  vec3 col = vec3(.006, .012, .036) + vec3(.051, .148, .235) * (cloud + .18) * (.44 + mist);
+  float hill = -.11 + .11 * sin(x * 3.) + .19 * (noise(vec2(x * 3., 7.)) - .5);
+  col *= .42 + .58 * smoothstep(hill - .024, hill + .024, y);
+  vec3 gold = vec3(1., .42, .105);
+  float glow = exp(-abs(y + .29) * 5.) * (.48 + .52 * cos(4.6 * x + .6));
+  col += vec3(.26, .104, .037) * glow;
+
+  // Layers of soft rooflines and lights across the valley.
+  for (int i = 0; i < 3; i++) {
+    float k = float(i);
+    float street = (x + .085 * k * sway) * (11. - 3. * k) + k * 8.4;
+    float house = hash(vec2(floor(street), k));
+    float eaves = -.19 - .174 * k + .17 * house + .057 * sin(floor(street) * .57 + k);
+    float roof = eaves - (.05 + .07 * k) * abs(fract(street) - .5);
+    float facade = 1. - smoothstep(roof - .022, roof + .022, y);
+    col = mix(col, vec3(.004, .011, .024) * (1.7 - .64 * k), facade * .74);
+    vec2 lamps = vec2(street * 3., (y - eaves) * (27. - 6. * k));
+    vec2 cell = floor(lamps);
+    float lit = hash(cell + 13. * k);
+    float r = length((fract(lamps) - .5) * vec2(1., 1.18));
+    vec3 tint = mix(gold, vec3(.32, .81, 1.), step(.93, lit));
+    float bulb = 1. - smoothstep(.045, .28, r);
+    float lights = facade * step(.64, lit) * smoothstep(eaves - .24, eaves - .065, y)
+                 * (1. - smoothstep(roof - .035, roof, y));
+    col += tint * lights * (bulb * .92 + .71 * exp(-r * 4.)) * (.42 + house);
+    col += gold * .08 * exp(-abs(y - eaves + .1) * 12.) * house;
+    if (i == 0) {
+      // A single lit clock tower breaks the distant roofline.
+      float dx = abs(x + min(.48, aspect * .41));
+      float top = .092 + max(0., .19 - 4.6 * dx);
+      float tower = (1. - smoothstep(.035, .047, dx)) * (1. - smoothstep(top - .012, top + .012, y));
+      col = mix(col, vec3(.012, .024, .039), tower);
+      float face = length(vec2(dx, y - .041));
+      col += gold * (1. - smoothstep(.009, .023, face) + .42 * exp(-face * 21.));
+    }
+  }
+
+  // Rain outside the pane travels in the same direction at different depths.
+  for (int i = 0; i < 3; i++) {
+    float k = float(i);
+    float slant = .21 + k * .038 + .045 * sin(.43 * t);
+    float rainX = view.x + (.29 + .19 * k) * sway;
+    vec2 grid = vec2(rainX + slant * view.y, view.y) * vec2(64. - k * 17., 11. - k * 3.);
+    float lane = hash(vec2(floor(grid.x), k));
+    grid.y += t * (8. + 5. * lane) + lane * 21.;
+    float seed = hash(floor(grid) + k);
+    vec2 d = fract(grid) - vec2(.16 + seed * .68, .5);
+    float line = exp(-abs(d.x) * 19. - d.y * d.y * (30. - 7. * k));
+    col += vec3(.16, .32, .52) * line * (.13 + .36 * lane) * step(.22, seed);
+  }
+  // Cool sky glints above each bead, warm inverted town light below.
+  float edge = length(water.xy);
+  col *= 1. - .48 * min(1., water.z);
+  col += vec3(.29, .58, .92) * pow(max(0., dot(water.xy, vec2(-.45, .89))), 5.);
+  col += mix(vec3(.14, .32, .53), gold, glow) * max(0., -water.y) * .75;
+  col += vec3(.055, .13, .22) * edge * edge;
+
+  // Interior woodwork stays dry and catches a thin strip of reflected light.
+  float frame = min(aspect - abs(p.x), 1. - abs(p.y)) - .036;
+  if (aspect > 1.1) frame = min(frame, abs(abs(p.x) - aspect * .58) - .019);
+  frame = min(frame, abs(p.y - .68) - .016);
+  float sill = -.88 - p.y;
+  frame = min(frame, -sill);
+  vec3 wood = vec3(.005, .003, .006) + vec3(.062, .032, .018) * exp(-abs(frame + .008) * 240.);
+  wood += vec3(.075, .043, .024) * smoothstep(0., .01, sill) * exp(-abs(sill - .043) * 42.)
+        * (.28 + .72 * glow);
+  return mix(wood, col, smoothstep(-.003, .003, frame));
+}
+
 vec3 flames(vec2 p, float t) {
   float height = vUv.y;
   float beat = uPulse * uIntensity;
-  float wind = .14 * sin(t * .79 - height * 5.);
-  vec2 q = vec2((p.x - wind * height) * 2.6, height * 3.);
-  float curl = fbm(q + vec2(0., -t * .8)) - .5;
-  q.x += curl * (1.2 + height * 1.8);
-  // A slower red curtain shows through gaps in the hotter foreground jets.
-  float back = fbm(q * vec2(.85, .62) + vec2(6., -t * .66));
-  float jet = fbm(q * vec2(1.65, .78) + vec2(back * 1.7, -t * 1.34));
-  float fuel = .55 - height + (jet - .5) * 1.05 + .07 * beat;
-  float veil = smoothstep(-.16, .19, .59 - height + (back - .5) * .94);
-  vec3 col = vec3(.012, .003, .014) + vec3(.68, .032, .004) * veil * (.48 + back);
-  vec3 hot = mix(vec3(.98, .105, .003), vec3(1.8, .69, .044), smoothstep(.01, .29, fuel));
-  hot += vec3(.45, .55, .42) * smoothstep(.26, .58, fuel + curl * .34);
-  col += hot * smoothstep(-.055, .085, fuel) * (.82 + .38 * beat);
-  col += vec3(.37, .065, .012) * exp(-abs(fuel) * 29.);
+  float wind = .15 * sin(t * .76 - height * 5.);
+  vec2 q = vec2((p.x - wind * height) * 2.7, height * 3.2);
+  float curl = fbm(q + vec2(0., -t * .86)) - .5;
+  float eddy = fbm(q * 1.75 + vec2(5., -t * 1.54)) - .5;
+  q.x += curl * (1.1 + height * 2.7) + eddy * .56;
+  q.y += .55 * eddy;
+  float back = fbm(q * vec2(.82, .64) + vec2(6., -t * .74));
+  float jet = fbm(q * vec2(1.62, .68) + vec2(back * 1.7, -t * 1.48));
+  // Channels of hot gas rise from separate pockets in the ember bed.
+  float channel = .5 + .5 * sin(q.x * 3.7 + 3. * back + t * .42);
+  float fuel = .33 - height + (jet - .5) * 1.18 + .23 * channel;
+  float veil = .45 - height + (back - .5) * 1.18 + .18 * channel;
+  vec3 col = vec3(.009, .002, .012) + vec3(.29, .032, .006) * back * (1. - height);
+  col += vec3(.66, .039, .003) * smoothstep(-.14, .16, veil) * (.36 + back);
+  // Thin luminous curls surround the bright yellow flame cores.
+  float filament = exp(-abs(fuel) * 35.) + .32 * exp(-abs(veil) * 42.);
+  col += vec3(.93, .135, .008) * filament;
+  col += vec3(1.46, .19, .006) * smoothstep(-.035, .12, fuel);
+  col += vec3(.78, .75, .12) * smoothstep(.055, .34, fuel);
+  col += vec3(.44, .52, .56) * smoothstep(.24, .49, fuel + eddy * .3);
+  // Carbon crusts break up the base, leaving incandescent fissures.
+  float bed = .115 + .105 * (noise(vec2(p.x * 4., 21.)) - .5) - height;
+  if (bed > -.06) {
+    vec2 rock = p * vec2(8., 14.);
+    float grit = fbm(rock * 2.);
+    float crack = abs(noise(rock + grit * .64) - .5);
+    float heat = exp(-crack * 17.) * (.3 + back + .16 * beat);
+    vec3 coal = vec3(.12, .012, .009) * grit + vec3(1.8, .18, .004) * heat;
+    coal += vec3(.56, .42, .022) * heat * heat;
+    col = mix(col, coal, smoothstep(-.045, .01, bed + .08 * (grit - .5)));
+  }
+  // Fine ash rides the draft behind the larger, faster embers.
+  vec2 ash = vec2(p.x - .07 * sin(height * 9. - t * 1.3), height - t * .19) * vec2(17., 10.);
+  float seedAsh = hash(floor(ash));
+  vec2 mote = fract(ash) - .2 - .6 * vec2(hash(floor(ash) + 2.), hash(floor(ash) + 9.));
+  float fleck = exp(-dot(mote, mote) * 175.) * step(.72, seedAsh);
+  col += vec3(1., .27, .035) * fleck * smoothstep(.19, .56, height) * (1. - smoothstep(.8, 1., height));
   vec2 extent = effectExtent();
   for (int i = 0; i < 24; i++) {
     float k = float(i), seed = hash(vec2(k, 46.));

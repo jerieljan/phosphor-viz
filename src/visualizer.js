@@ -158,7 +158,8 @@ vec3 effect(int preset, vec2 p, float t) {
   else if (preset == 14) col = lasers(p, t);
   else if (preset == 15) col = fireworks(p, t);
   else if (preset == 16) col = thunderstorm(p, t);
-  else col = flames(p, t);
+  else if (preset == 17) col = flames(p, t);
+  else col = rainWindow(p, t);
   return col;
 }
 void main() {
