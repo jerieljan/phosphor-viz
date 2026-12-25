@@ -1,9 +1,14 @@
 import * as THREE from 'three';
 import { additionalEffects, presetNames } from './effects.js';
 import { scenes } from './scenes.js';
+import { vistas } from './vistas.js';
 import { createSignalKnot } from './signalKnot.js';
+import { createCelestialOrrery } from './orrery.js';
+import { createChromaticFluid } from './fluid.js';
 
 const knotPreset = presetNames.indexOf('Signal knot');
+const orreryPreset = presetNames.indexOf('Celestial orrery');
+const fluidPreset = presetNames.indexOf('Chromatic fluid');
 
 // Full-screen procedural fields: layered noise forms clouds and ribbons without a wire mesh.
 const fragmentShader = /* glsl */ `
@@ -16,6 +21,8 @@ uniform int uPreset;
 uniform int uPreviousPreset;
 uniform float uTransition;
 uniform sampler2D uKnot;
+uniform sampler2D uOrrery;
+uniform sampler2D uFluid;
 varying vec2 vUv;
 // Half the visible field, in the same coordinates as every preset.
 vec2 effectExtent() {
@@ -145,6 +152,7 @@ vec3 fractal(vec2 p, float t) {
 }
 ${additionalEffects}
 ${scenes}
+${vistas}
 vec3 effect(int preset, vec2 p, float t) {
   vec3 col;
   if (preset == 0) col = nebula(p, t);
@@ -170,12 +178,25 @@ vec3 effect(int preset, vec2 p, float t) {
   else if (preset == 20) col = neonExpress(p, t);
   else if (preset == 21) col = moonJellies(p, t);
   else if (preset == 22) col = crimsonFlight(p, t);
-  else {
+  else if (preset == 23) {
     // The lower-resolution mip levels spread light around bright strands.
     col = textureLod(uKnot, vUv, 0.).rgb
         + textureLod(uKnot, vUv, 2.5).rgb * .65
         + textureLod(uKnot, vUv, 4.3).rgb * .38
         + vec3(.002, .002, .009);
+  } else if (preset == 24) col = auroraFjord(p, t);
+  else if (preset == 25) col = koiSanctuary(p, t);
+  else if (preset == 26) col = sunkenCathedral(p, t);
+  else if (preset == 27) {
+    vec3 base = textureLod(uOrrery, vUv, 0.).rgb;
+    vec3 b1 = max(textureLod(uOrrery, vUv, 2.6).rgb - .22, vec3(0.));
+    vec3 b2 = max(textureLod(uOrrery, vUv, 4.4).rgb - .14, vec3(0.));
+    col = base + b1 * .85 + b2 * .58;
+  } else {
+    vec3 base = textureLod(uFluid, vUv, 0.).rgb;
+    vec3 b1 = max(textureLod(uFluid, vUv, 2.5).rgb - .15, vec3(0.));
+    vec3 b2 = max(textureLod(uFluid, vUv, 4.2).rgb - .08, vec3(0.));
+    col = base + b1 * .52 + b2 * .32;
   }
   return col;
 }
@@ -211,8 +232,10 @@ export function createVisualizer(container) {
     uPulse: { value: 0 }, uPreset: { value: 0 },
     uPreviousPreset: { value: 0 }, uTransition: { value: 1 },
     uKnot: { value: null },
+    uOrrery: { value: null },
+    uFluid: { value: null },
   };
-  let renderKnot;
+  let renderKnot, renderOrrery, renderFluid;
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -238,9 +261,18 @@ export function createVisualizer(container) {
       uniforms.uPreset.value = preset;
       uniforms.uPreviousPreset.value = previousPreset;
       uniforms.uTransition.value = transition;
-      if (preset === knotPreset || (transition < 1 && previousPreset === knotPreset)) {
+      const isActive = (index) => preset === index || (transition < 1 && previousPreset === index);
+      if (isActive(knotPreset)) {
         renderKnot ??= createSignalKnot(renderer, camera, uniforms);
         uniforms.uKnot.value = renderKnot();
+      }
+      if (isActive(orreryPreset)) {
+        renderOrrery ??= createCelestialOrrery(renderer, camera, uniforms);
+        uniforms.uOrrery.value = renderOrrery();
+      }
+      if (isActive(fluidPreset)) {
+        renderFluid ??= createChromaticFluid(renderer, camera, uniforms);
+        uniforms.uFluid.value = renderFluid();
       }
       renderer.render(scene, camera);
     },

@@ -17,7 +17,7 @@ Open the local URL shown by Vite.
 
 Move the pointer, tap the screen, or use the keyboard to reveal a small control bar. It fades after 2.4 seconds of inactivity and stays visible while a control has keyboard focus or a slider is being dragged.
 
-- Choose from 24 visual presets.
+- Choose from 29 visual presets.
 - Toggle **Shuffle** to switch to a different preset every 10–30 seconds with a three-second smoky dissolve. Each interval includes the dissolve. Intensity starts at a random 25–85% and tempo at 75–150 BPM, then each gradually rises or falls by a random 10–25% of its current value per interval, within the sliders’ limits.
 - Play or pause with the button or the space bar.
 - Adjust intensity and tempo (60–180 beats per minute).
@@ -68,8 +68,13 @@ npm run preview
 | Moon jellies | Translucent jellyfish pulse and trail luminous tentacles through shafts of blue light | GPT-6.3 Astra | High |
 | Crimson flight | A flock crosses a red sun above layers of misty mountains and pine forests | GPT-6.3 Astra | High |
 | Signal knot | Over 165,000 colored particles braid into a rotating knot and shed sparks on each turn | GPT-6.3 Astra | High |
+| Aurora fjord | Curtains of green and violet northern lights ripple over snowy cliffs and reflect in a dark fjord | Gemini 4 Neon | High |
+| Koi sanctuary | Patterned koi glide beneath sunlit ripples, caustics, lily pads, and drifting blossoms | Gemini 4 Neon | High |
+| Sunken cathedral | Ribbed Gothic vaults glide past as stained-glass sunbeams cut through haze and reflect on wet stone | Gemini 4 Neon | High |
+| Celestial orrery | Etched brass armillary rings, interlocking gears, and ringed worlds orbit a glowing 3D star | Gemini 4 Neon | High |
+| Chromatic fluid | Real-time GPU fluid simulation folds cyan, magenta, and amber jets into curling liquid vortices | Gemini 4 Neon | High |
 
-`src/effects.js` lists the preset names and defines additional shaders. `src/scenes.js` draws Gravity well through Crimson flight. `src/signalKnot.js` renders the particles into a texture so Signal knot can dissolve into any other preset.
+`src/effects.js` lists the preset names and defines additional shaders. `src/scenes.js` draws Gravity well through Crimson flight, and `src/vistas.js` draws Aurora fjord through Sunken cathedral. `src/signalKnot.js`, `src/orrery.js`, and `src/fluid.js` render offscreen textures so Signal knot, Celestial orrery, and Chromatic fluid can dissolve into any other preset.
 
 Tempo controls animation speed and intensity controls brightness. Several presets also respond directly to the simulated beat. Laser ballet follows the tempo continuously so the beams stay steady between sweeps. Lightning illuminates nearby clouds, with pauses between strikes.
 
@@ -81,3 +86,4 @@ The model and thinking level come from the implementation sessions in Codex Desk
 - **October 13, 2026.** GPT-6 Astra (high) added five presets, from Velocity streaks through Ember flames, and built shuffle with smoky transitions. The October Codex checkpoint matches the work later committed on December 12 as `f8a8c11`.
 - **December 12, 2026.** GPT-6.3 Astra (medium) enhanced all 18 existing presets (`fa0e124`). It then refined Laser ballet, Firework bloom, Thunderstorm, and Ember flames again and added Rain at the window (`c8e76c5`).
 - **December 12, 2026.** GPT-6.3 Astra (high) added Gravity well, Neon express, Moon jellies, Crimson flight, and Signal knot (`0d347c2`).
+- **December 25, 2026.** Gemini 4 Neon (high) added Aurora fjord, Koi sanctuary, Sunken cathedral, Celestial orrery, and Chromatic fluid.

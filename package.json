@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {"dev": "vite --host 0.0.0.0", "build": "vite build", "preview": "vite preview --host 0.0.0.0", "check": "node --check src/main.js && node --check src/visualizer.js && node --check src/effects.js && node --check src/scenes.js && node --check src/signalKnot.js && node --check src/shuffle.js", "test": "node --test"},
+  "scripts": {"dev": "vite --host 0.0.0.0", "build": "vite build", "preview": "vite preview --host 0.0.0.0", "check": "node --check src/main.js && node --check src/visualizer.js && node --check src/effects.js && node --check src/scenes.js && node --check src/vistas.js && node --check src/signalKnot.js && node --check src/orrery.js && node --check src/fluid.js && node --check src/shuffle.js", "test": "node --test"},
   "dependencies": {"three": "^0.180.0", "vite": "^7.1.7"}
 }

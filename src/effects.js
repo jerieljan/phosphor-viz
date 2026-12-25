@@ -5,7 +5,8 @@ export const presetNames = [
   'Tidal glass', 'Lava lantern', 'Desert contours', 'Firefly forest', 'Prism dance',
   'Velocity streaks', 'Laser ballet', 'Firework bloom', 'Thunderstorm', 'Ember flames',
   'Rain at the window', 'Gravity well', 'Neon express', 'Moon jellies', 'Crimson flight',
-  'Signal knot',
+  'Signal knot', 'Aurora fjord', 'Koi sanctuary', 'Sunken cathedral',
+  'Celestial orrery', 'Chromatic fluid',
 ];
 
 export const additionalEffects = /* glsl */ `
