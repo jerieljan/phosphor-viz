@@ -17,7 +17,7 @@ Open the local URL shown by Vite.
 
 Move the pointer, tap the screen, or use the keyboard to reveal a small control bar. It fades after 2.4 seconds of inactivity and stays visible while a control has keyboard focus or a slider is being dragged.
 
-- Choose from 34 visual presets.
+- Open the visualization gallery from the current preset. Browse still previews grouped by model, with each preset’s date added and thinking level. Search by name or filter by model.
 - Toggle **Shuffle** to switch to a different preset every 10–30 seconds with a three-second smoky dissolve. Each interval includes the dissolve. Intensity starts at a random 25–85% and tempo at 75–150 BPM, then each gradually rises or falls by a random 10–25% of its current value per interval, within the sliders’ limits.
 - Play or pause with the button or the space bar.
 - Adjust intensity and tempo (60–180 beats per minute).
@@ -25,7 +25,7 @@ Move the pointer, tap the screen, or use the keyboard to reveal a small control 
 
 The app starts paused when the system requests reduced motion. WebGL and browser hardware acceleration are required.
 
-Pausing or hiding the tab freezes shuffle timing, transitions, and parameter changes. Turning shuffle off keeps the current settings and lets any dissolve finish. Choosing a preset or adjusting a slider turns shuffle off so you can take control.
+Pausing, opening the gallery, or hiding the tab freezes shuffle timing, transitions, and parameter changes. Turning shuffle off keeps the current settings and lets any dissolve finish. Choosing a preset or adjusting a slider turns shuffle off so you can take control.
 
 ## Check and build
 
@@ -80,6 +80,8 @@ npm run preview
 | Phosphor scope | One oscilloscope beam draws a tesseract, coils, and waves that fade to yellow-green | Claude Opus 5.6 | Medium |
 
 `src/effects.js` lists the preset names and defines additional shaders. `src/scenes.js` draws Gravity well through Crimson flight, `src/vistas.js` draws Aurora fjord through Sunken cathedral, and `src/studio.js` draws Ferrofluid and Midnight vinyl. The remaining presets render to offscreen textures so they can dissolve into any other preset: Signal knot (`src/signalKnot.js`), Celestial orrery (`src/orrery.js`), Chromatic fluid (`src/fluid.js`), Cymatic sand (`src/sand.js`), Living coral (`src/coral.js`), and Phosphor scope (`src/scope.js`).
+
+When adding a preset, fill in its date, model, thinking level, and visual description in `src/effects.js`. Save a 480 × 270 WebP still from the visualizer in `public/previews`, using the preset name in lowercase with hyphens in place of spaces and punctuation. For example, use `nebula-drift.webp` for Nebula drift. The gallery uses the visual description if the preview is unavailable.
 
 Tempo controls animation speed and intensity controls brightness. Several presets also respond directly to the simulated beat. Laser ballet follows the tempo continuously so the beams stay steady between sweeps. Lightning illuminates nearby clouds, with pauses between strikes.
 

@@ -1,25 +1,22 @@
 import './style.css';
 import { createVisualizer } from './visualizer.js';
-import { presetDetails, presetNames } from './effects.js';
+import { presetDetails } from './effects.js';
+import { createPresetGallery } from './preset-gallery.js';
 import { createShuffle } from './shuffle.js';
 
 const $ = (id) => document.getElementById(id);
-const presets = presetNames;
-const formatCredit = (preset) => `${preset.model} · ${preset.thinking} thinking`;
-const presetGroups = [];
-for (const [index, preset] of presetDetails.entries()) {
-  const label = formatCredit(preset);
-  let group = presetGroups.at(-1);
-  if (!group || group.label !== label) {
-    group = document.createElement('optgroup');
-    group.label = label;
-    presetGroups.push(group);
-  }
-  group.append(new Option(preset.name, String(index)));
-}
-$('preset').replaceChildren(...presetGroups);
-const shuffle = createShuffle(presets.length);
+const shuffle = createShuffle(presetDetails.length);
 const settings = shuffle.state;
+const gallery = createPresetGallery({
+  presets: presetDetails,
+  trigger: $('preset'),
+  getCurrentIndex: () => settings.preset,
+  selectPreset(index) {
+    shuffle.select(index);
+    syncControls();
+  },
+  onClose: revealControls,
+});
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let phase = 0;
 let pulse = 0;
@@ -27,6 +24,7 @@ let nextBeat = 0;
 let visualizer;
 let hideControlsTimer;
 let adjustingControl = false;
+let displayedPreset;
 function revealControls() {
   $('stage').classList.add('controls-visible');
   clearTimeout(hideControlsTimer);
@@ -51,11 +49,6 @@ function setPlaying(value) {
   $('play-icon').textContent = playing ? 'Ⅱ' : '▶';
 
 }
-function selectPreset(index) {
-  shuffle.select((index + presets.length) % presets.length);
-  syncControls();
-}
-$('preset').addEventListener('change', (event) => selectPreset(Number(event.target.value)));
 $('play').addEventListener('click', () => setPlaying(!playing));
 $('shuffle').addEventListener('click', () => {
   if (settings.enabled) shuffle.stop();
@@ -72,12 +65,14 @@ document.addEventListener('fullscreenchange', () => {
   $('fullscreen').setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Toggle fullscreen');
 });
 function syncControls() {
-  const currentPreset = presetDetails[settings.preset];
-  const credit = formatCredit(currentPreset);
-  $('preset').value = String(settings.preset);
-  if ($('preset-credit').textContent !== credit) $('preset-credit').textContent = credit;
-  $('preset-credit').title = `Original model: ${currentPreset.model} (${currentPreset.thinking} thinking)`;
-  $('scene').setAttribute('aria-label', `${currentPreset.name} visualization`);
+  if (displayedPreset !== settings.preset) {
+    displayedPreset = settings.preset;
+    const { name, model, thinking } = presetDetails[displayedPreset];
+    $('preset-name').textContent = name;
+    $('preset-credit').textContent = `${model} · ${thinking} thinking`;
+    $('preset').setAttribute('aria-label', `Browse visualizations, current preset ${name}`);
+    $('scene').setAttribute('aria-label', `${name} visualization`);
+  }
   $('shuffle').setAttribute('aria-pressed', String(settings.enabled));
   $('shuffle').title = settings.enabled ? 'Turn shuffle off' : 'Shuffle presets every 10–30 seconds';
   for (const id of ['intensity', 'tempo']) {
@@ -101,7 +96,7 @@ for (const id of ['intensity', 'tempo']) {
 }
 syncControls();
 document.addEventListener('keydown', (event) => {
-  if (event.code === 'Space' && !['INPUT', 'BUTTON', 'SELECT', 'A'].includes(document.activeElement.tagName)) {
+  if (!gallery.open && event.code === 'Space' && !['INPUT', 'BUTTON', 'SELECT', 'A'].includes(document.activeElement.tagName)) {
     event.preventDefault(); setPlaying(!playing);
   }
 });
@@ -121,7 +116,7 @@ function animate(now) {
   const elapsed = Math.max(0, (now - lastTime) / 1000);
   const delta = Math.min(elapsed, 0.05);
   lastTime = now;
-  if (document.hidden) return;
+  if (document.hidden || gallery.open) return;
   if (playing) {
     shuffle.update(elapsed);
     if (settings.enabled) syncControls();

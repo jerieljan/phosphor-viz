@@ -1,40 +1,142 @@
 // The order is shared by the selector and shader dispatch.
-// Original model and thinking level match README.md.
+// Attribution and dates follow the implementation history in README.md.
 export const presetDetails = [
-  { name: 'Nebula drift', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Silk waves', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Fractal dream', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Solar eclipse', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Hyperdrive', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Liquid mercury', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Ink garden', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Crystal cavern', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Tidal glass', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Lava lantern', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Desert contours', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Firefly forest', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Prism dance', model: 'GPT-6 Astra', thinking: 'Medium' },
-  { name: 'Velocity streaks', model: 'GPT-6 Astra', thinking: 'High' },
-  { name: 'Laser ballet', model: 'GPT-6 Astra', thinking: 'High' },
-  { name: 'Firework bloom', model: 'GPT-6 Astra', thinking: 'High' },
-  { name: 'Thunderstorm', model: 'GPT-6 Astra', thinking: 'High' },
-  { name: 'Ember flames', model: 'GPT-6 Astra', thinking: 'High' },
-  { name: 'Rain at the window', model: 'GPT-6.3 Astra', thinking: 'Medium' },
-  { name: 'Gravity well', model: 'GPT-6.3 Astra', thinking: 'High' },
-  { name: 'Neon express', model: 'GPT-6.3 Astra', thinking: 'High' },
-  { name: 'Moon jellies', model: 'GPT-6.3 Astra', thinking: 'High' },
-  { name: 'Crimson flight', model: 'GPT-6.3 Astra', thinking: 'High' },
-  { name: 'Signal knot', model: 'GPT-6.3 Astra', thinking: 'High' },
-  { name: 'Aurora fjord', model: 'Gemini 4 Neon', thinking: 'High' },
-  { name: 'Koi sanctuary', model: 'Gemini 4 Neon', thinking: 'High' },
-  { name: 'Sunken cathedral', model: 'Gemini 4 Neon', thinking: 'High' },
-  { name: 'Celestial orrery', model: 'Gemini 4 Neon', thinking: 'High' },
-  { name: 'Chromatic fluid', model: 'Gemini 4 Neon', thinking: 'High' },
-  { name: 'Cymatic sand', model: 'Claude Opus 5.6', thinking: 'Medium' },
-  { name: 'Ferrofluid', model: 'Claude Opus 5.6', thinking: 'Medium' },
-  { name: 'Midnight vinyl', model: 'Claude Opus 5.6', thinking: 'Medium' },
-  { name: 'Living coral', model: 'Claude Opus 5.6', thinking: 'Medium' },
-  { name: 'Phosphor scope', model: 'Claude Opus 5.6', thinking: 'Medium' },
+  {
+    name: 'Nebula drift', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'A star shines through a twisting dust lane between blue and red clouds',
+  },
+  {
+    name: 'Silk waves', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Teal and violet ribbons fold over one another, revealing fine threads',
+  },
+  {
+    name: 'Fractal dream', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Six mirrored petals twist into smaller glowing filaments',
+  },
+  {
+    name: 'Solar eclipse', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'A flare travels along a dark disc rimmed with golden plasma',
+  },
+  {
+    name: 'Hyperdrive', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Curved star trails stream from a drifting vanishing point',
+  },
+  {
+    name: 'Liquid mercury', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Cool reflections and copper highlights ripple across liquid metal',
+  },
+  {
+    name: 'Ink garden', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Translucent washes bleed into warm, textured paper',
+  },
+  {
+    name: 'Crystal cavern', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Moving light catches the beveled edges of blue and green crystals',
+  },
+  {
+    name: 'Tidal glass', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Sunbeams filter through ripples and drifting particles',
+  },
+  {
+    name: 'Lava lantern', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Bright molten drops merge and separate under a soft reflection',
+  },
+  {
+    name: 'Desert contours', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Sunlit ridges drift past one another, revealing ripples in the sand',
+  },
+  {
+    name: 'Firefly forest', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Gold and green lights drift between tree trunks in the mist',
+  },
+  {
+    name: 'Prism dance', model: 'GPT-6 Astra', thinking: 'Medium', added: '2026-09-30',
+    description: 'Six rotating arms of cut glass split light into rainbow edges',
+  },
+  {
+    name: 'Velocity streaks', model: 'GPT-6 Astra', thinking: 'High', added: '2026-10-13',
+    description: 'Cyan and crimson trails bank together at different speeds',
+  },
+  {
+    name: 'Laser ballet', model: 'GPT-6 Astra', thinking: 'High', added: '2026-10-13',
+    description: 'Four laser fans sweep smoothly through haze and reflect off a wet stage',
+  },
+  {
+    name: 'Firework bloom', model: 'GPT-6 Astra', thinking: 'High', added: '2026-10-13',
+    description: 'Rings and cascading sparks light up a harbor skyline and ripple across the water',
+  },
+  {
+    name: 'Thunderstorm', model: 'GPT-6 Astra', thinking: 'High', added: '2026-10-13',
+    description: 'Forked lightning lights up windblown curtains of rain behind pine-covered ridges',
+  },
+  {
+    name: 'Ember flames', model: 'GPT-6 Astra', thinking: 'High', added: '2026-10-13',
+    description: 'Flames curl up from glowing cracks in a bed of coals, carrying sparks and ash',
+  },
+  {
+    name: 'Rain at the window', model: 'GPT-6.3 Astra', thinking: 'Medium', added: '2026-12-12',
+    description: 'Heavy rain streaks past a window as beads of water bend the light from a distant town',
+  },
+  {
+    name: 'Gravity well', model: 'GPT-6.3 Astra', thinking: 'High', added: '2026-12-12',
+    description: 'A glowing disc of gas bends around a black hole, with bright filaments tracing its orbit',
+  },
+  {
+    name: 'Neon express', model: 'GPT-6.3 Astra', thinking: 'High', added: '2026-12-12',
+    description: 'Streetlights race past as a striped sunset and a neon skyline reflect on wet asphalt',
+  },
+  {
+    name: 'Moon jellies', model: 'GPT-6.3 Astra', thinking: 'High', added: '2026-12-12',
+    description: 'Translucent jellyfish pulse and trail luminous tentacles through shafts of blue light',
+  },
+  {
+    name: 'Crimson flight', model: 'GPT-6.3 Astra', thinking: 'High', added: '2026-12-12',
+    description: 'A flock crosses a red sun above layers of misty mountains and pine forests',
+  },
+  {
+    name: 'Signal knot', model: 'GPT-6.3 Astra', thinking: 'High', added: '2026-12-12',
+    description: 'Over 165,000 colored particles braid into a rotating knot and shed sparks on each turn',
+  },
+  {
+    name: 'Aurora fjord', model: 'Gemini 4 Neon', thinking: 'High', added: '2026-12-25',
+    description: 'Curtains of green and violet northern lights ripple over snowy cliffs and reflect in a dark fjord',
+  },
+  {
+    name: 'Koi sanctuary', model: 'Gemini 4 Neon', thinking: 'High', added: '2026-12-25',
+    description: 'Patterned koi glide beneath sunlit ripples, caustics, lily pads, and drifting blossoms',
+  },
+  {
+    name: 'Sunken cathedral', model: 'Gemini 4 Neon', thinking: 'High', added: '2026-12-25',
+    description: 'Ribbed Gothic vaults glide past as stained-glass sunbeams cut through haze and reflect on wet stone',
+  },
+  {
+    name: 'Celestial orrery', model: 'Gemini 4 Neon', thinking: 'High', added: '2026-12-25',
+    description: 'Etched brass armillary rings, interlocking gears, and ringed worlds orbit a glowing 3D star',
+  },
+  {
+    name: 'Chromatic fluid', model: 'Gemini 4 Neon', thinking: 'High', added: '2026-12-25',
+    description: 'Real-time GPU fluid simulation folds cyan, magenta, and amber jets into curling liquid vortices',
+  },
+  {
+    name: 'Cymatic sand', model: 'Claude Opus 5.6', thinking: 'Medium', added: '2026-12-25',
+    description: 'More than 260,000 grains bounce on a vibrating plate and settle into its still lines',
+  },
+  {
+    name: 'Ferrofluid', model: 'Claude Opus 5.6', thinking: 'Medium', added: '2026-12-25',
+    description: 'Circling magnets raise glossy black spikes on a floating drop and the pool beneath it',
+  },
+  {
+    name: 'Midnight vinyl', model: 'Claude Opus 5.6', thinking: 'Medium', added: '2026-12-25',
+    description: 'A record spins under lamplight while the groove glows with the sound just played',
+  },
+  {
+    name: 'Living coral', model: 'Claude Opus 5.6', thinking: 'Medium', added: '2026-12-25',
+    description: 'A simulated chemical reaction grows branching coral that beats clear away and new growth refills',
+  },
+  {
+    name: 'Phosphor scope', model: 'Claude Opus 5.6', thinking: 'Medium', added: '2026-12-25',
+    description: 'One oscilloscope beam draws a tesseract, coils, and waves that fade to yellow-green',
+  },
 ];
 export const presetNames = presetDetails.map((preset) => preset.name);
 
