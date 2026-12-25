@@ -1,11 +1,23 @@
 import './style.css';
 import { createVisualizer } from './visualizer.js';
-import { presetNames } from './effects.js';
+import { presetDetails, presetNames } from './effects.js';
 import { createShuffle } from './shuffle.js';
 
 const $ = (id) => document.getElementById(id);
 const presets = presetNames;
-$('preset').replaceChildren(...presets.map((name, index) => new Option(name, String(index))));
+const formatCredit = (preset) => `${preset.model} · ${preset.thinking} thinking`;
+const presetGroups = [];
+for (const [index, preset] of presetDetails.entries()) {
+  const label = formatCredit(preset);
+  let group = presetGroups.at(-1);
+  if (!group || group.label !== label) {
+    group = document.createElement('optgroup');
+    group.label = label;
+    presetGroups.push(group);
+  }
+  group.append(new Option(preset.name, String(index)));
+}
+$('preset').replaceChildren(...presetGroups);
 const shuffle = createShuffle(presets.length);
 const settings = shuffle.state;
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,8 +72,12 @@ document.addEventListener('fullscreenchange', () => {
   $('fullscreen').setAttribute('aria-label', document.fullscreenElement ? 'Exit fullscreen' : 'Toggle fullscreen');
 });
 function syncControls() {
+  const currentPreset = presetDetails[settings.preset];
+  const credit = formatCredit(currentPreset);
   $('preset').value = String(settings.preset);
-  $('scene').setAttribute('aria-label', `${presets[settings.preset]} visualization`);
+  if ($('preset-credit').textContent !== credit) $('preset-credit').textContent = credit;
+  $('preset-credit').title = `Original model: ${currentPreset.model} (${currentPreset.thinking} thinking)`;
+  $('scene').setAttribute('aria-label', `${currentPreset.name} visualization`);
   $('shuffle').setAttribute('aria-pressed', String(settings.enabled));
   $('shuffle').title = settings.enabled ? 'Turn shuffle off' : 'Shuffle presets every 10–30 seconds';
   for (const id of ['intensity', 'tempo']) {

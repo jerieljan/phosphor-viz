@@ -1,14 +1,42 @@
 // The order is shared by the selector and shader dispatch.
-export const presetNames = [
-  'Nebula drift', 'Silk waves', 'Fractal dream', 'Solar eclipse',
-  'Hyperdrive', 'Liquid mercury', 'Ink garden', 'Crystal cavern',
-  'Tidal glass', 'Lava lantern', 'Desert contours', 'Firefly forest', 'Prism dance',
-  'Velocity streaks', 'Laser ballet', 'Firework bloom', 'Thunderstorm', 'Ember flames',
-  'Rain at the window', 'Gravity well', 'Neon express', 'Moon jellies', 'Crimson flight',
-  'Signal knot', 'Aurora fjord', 'Koi sanctuary', 'Sunken cathedral',
-  'Celestial orrery', 'Chromatic fluid',
-  'Cymatic sand', 'Ferrofluid', 'Midnight vinyl', 'Living coral', 'Phosphor scope',
+// Original model and thinking level match README.md.
+export const presetDetails = [
+  { name: 'Nebula drift', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Silk waves', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Fractal dream', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Solar eclipse', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Hyperdrive', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Liquid mercury', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Ink garden', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Crystal cavern', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Tidal glass', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Lava lantern', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Desert contours', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Firefly forest', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Prism dance', model: 'GPT-6 Astra', thinking: 'Medium' },
+  { name: 'Velocity streaks', model: 'GPT-6 Astra', thinking: 'High' },
+  { name: 'Laser ballet', model: 'GPT-6 Astra', thinking: 'High' },
+  { name: 'Firework bloom', model: 'GPT-6 Astra', thinking: 'High' },
+  { name: 'Thunderstorm', model: 'GPT-6 Astra', thinking: 'High' },
+  { name: 'Ember flames', model: 'GPT-6 Astra', thinking: 'High' },
+  { name: 'Rain at the window', model: 'GPT-6.3 Astra', thinking: 'Medium' },
+  { name: 'Gravity well', model: 'GPT-6.3 Astra', thinking: 'High' },
+  { name: 'Neon express', model: 'GPT-6.3 Astra', thinking: 'High' },
+  { name: 'Moon jellies', model: 'GPT-6.3 Astra', thinking: 'High' },
+  { name: 'Crimson flight', model: 'GPT-6.3 Astra', thinking: 'High' },
+  { name: 'Signal knot', model: 'GPT-6.3 Astra', thinking: 'High' },
+  { name: 'Aurora fjord', model: 'Gemini 4 Neon', thinking: 'High' },
+  { name: 'Koi sanctuary', model: 'Gemini 4 Neon', thinking: 'High' },
+  { name: 'Sunken cathedral', model: 'Gemini 4 Neon', thinking: 'High' },
+  { name: 'Celestial orrery', model: 'Gemini 4 Neon', thinking: 'High' },
+  { name: 'Chromatic fluid', model: 'Gemini 4 Neon', thinking: 'High' },
+  { name: 'Cymatic sand', model: 'Claude Opus 5.6', thinking: 'Medium' },
+  { name: 'Ferrofluid', model: 'Claude Opus 5.6', thinking: 'Medium' },
+  { name: 'Midnight vinyl', model: 'Claude Opus 5.6', thinking: 'Medium' },
+  { name: 'Living coral', model: 'Claude Opus 5.6', thinking: 'Medium' },
+  { name: 'Phosphor scope', model: 'Claude Opus 5.6', thinking: 'Medium' },
 ];
+export const presetNames = presetDetails.map((preset) => preset.name);
 
 export const additionalEffects = /* glsl */ `
 vec3 eclipse(vec2 p, float t) {
