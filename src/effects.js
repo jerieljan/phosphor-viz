@@ -7,6 +7,7 @@ export const presetNames = [
   'Rain at the window', 'Gravity well', 'Neon express', 'Moon jellies', 'Crimson flight',
   'Signal knot', 'Aurora fjord', 'Koi sanctuary', 'Sunken cathedral',
   'Celestial orrery', 'Chromatic fluid',
+  'Cymatic sand', 'Ferrofluid', 'Midnight vinyl', 'Living coral', 'Phosphor scope',
 ];
 
 export const additionalEffects = /* glsl */ `

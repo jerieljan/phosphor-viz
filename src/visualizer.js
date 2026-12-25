@@ -2,13 +2,23 @@ import * as THREE from 'three';
 import { additionalEffects, presetNames } from './effects.js';
 import { scenes } from './scenes.js';
 import { vistas } from './vistas.js';
+import { studio } from './studio.js';
 import { createSignalKnot } from './signalKnot.js';
 import { createCelestialOrrery } from './orrery.js';
 import { createChromaticFluid } from './fluid.js';
+import { createCymaticSand } from './sand.js';
+import { createLivingCoral } from './coral.js';
+import { createPhosphorScope } from './scope.js';
 
-const knotPreset = presetNames.indexOf('Signal knot');
-const orreryPreset = presetNames.indexOf('Celestial orrery');
-const fluidPreset = presetNames.indexOf('Chromatic fluid');
+// These presets render to a texture. Each one is created on first use.
+const offscreenPresets = [
+  ['Signal knot', 'uKnot', createSignalKnot],
+  ['Celestial orrery', 'uOrrery', createCelestialOrrery],
+  ['Chromatic fluid', 'uFluid', createChromaticFluid],
+  ['Cymatic sand', 'uSand', createCymaticSand],
+  ['Living coral', 'uCoral', createLivingCoral],
+  ['Phosphor scope', 'uScope', createPhosphorScope],
+].map(([name, uniform, create]) => ({ index: presetNames.indexOf(name), uniform, create }));
 
 // Full-screen procedural fields: layered noise forms clouds and ribbons without a wire mesh.
 const fragmentShader = /* glsl */ `
@@ -23,6 +33,9 @@ uniform float uTransition;
 uniform sampler2D uKnot;
 uniform sampler2D uOrrery;
 uniform sampler2D uFluid;
+uniform sampler2D uSand;
+uniform sampler2D uCoral;
+uniform sampler2D uScope;
 varying vec2 vUv;
 // Half the visible field, in the same coordinates as every preset.
 vec2 effectExtent() {
@@ -153,6 +166,7 @@ vec3 fractal(vec2 p, float t) {
 ${additionalEffects}
 ${scenes}
 ${vistas}
+${studio}
 vec3 effect(int preset, vec2 p, float t) {
   vec3 col;
   if (preset == 0) col = nebula(p, t);
@@ -192,11 +206,24 @@ vec3 effect(int preset, vec2 p, float t) {
     vec3 b1 = max(textureLod(uOrrery, vUv, 2.6).rgb - .22, vec3(0.));
     vec3 b2 = max(textureLod(uOrrery, vUv, 4.4).rgb - .14, vec3(0.));
     col = base + b1 * .85 + b2 * .58;
-  } else {
+  } else if (preset == 28) {
     vec3 base = textureLod(uFluid, vUv, 0.).rgb;
     vec3 b1 = max(textureLod(uFluid, vUv, 2.5).rgb - .15, vec3(0.));
     vec3 b2 = max(textureLod(uFluid, vUv, 4.2).rgb - .08, vec3(0.));
     col = base + b1 * .52 + b2 * .32;
+  } else if (preset == 29) {
+    col = textureLod(uSand, vUv, 0.).rgb + vec3(.004, .005, .009)
+        + max(textureLod(uSand, vUv, 3.).rgb - .3, vec3(0.)) * .35
+        + textureLod(uSand, vUv, 5.).rgb * .09;
+  } else if (preset == 30) col = ferrofluid(p, t);
+  else if (preset == 31) col = midnightVinyl(p, t);
+  else if (preset == 32) {
+    col = textureLod(uCoral, vUv, 0.).rgb
+        + max(textureLod(uCoral, vUv, 3.).rgb - .25, vec3(0.)) * .4;
+  } else {
+    col = textureLod(uScope, vUv, 0.).rgb
+        + textureLod(uScope, vUv, 2.6).rgb * .42
+        + textureLod(uScope, vUv, 4.6).rgb * .34;
   }
   return col;
 }
@@ -234,8 +261,11 @@ export function createVisualizer(container) {
     uKnot: { value: null },
     uOrrery: { value: null },
     uFluid: { value: null },
+    uSand: { value: null },
+    uCoral: { value: null },
+    uScope: { value: null },
   };
-  let renderKnot, renderOrrery, renderFluid;
+  const offscreen = new Map();
   const material = new THREE.ShaderMaterial({
     uniforms,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -262,17 +292,10 @@ export function createVisualizer(container) {
       uniforms.uPreviousPreset.value = previousPreset;
       uniforms.uTransition.value = transition;
       const isActive = (index) => preset === index || (transition < 1 && previousPreset === index);
-      if (isActive(knotPreset)) {
-        renderKnot ??= createSignalKnot(renderer, camera, uniforms);
-        uniforms.uKnot.value = renderKnot();
-      }
-      if (isActive(orreryPreset)) {
-        renderOrrery ??= createCelestialOrrery(renderer, camera, uniforms);
-        uniforms.uOrrery.value = renderOrrery();
-      }
-      if (isActive(fluidPreset)) {
-        renderFluid ??= createChromaticFluid(renderer, camera, uniforms);
-        uniforms.uFluid.value = renderFluid();
+      for (const { index, uniform, create } of offscreenPresets) {
+        if (!isActive(index)) continue;
+        if (!offscreen.has(index)) offscreen.set(index, create(renderer, camera, uniforms));
+        uniforms[uniform].value = offscreen.get(index)();
       }
       renderer.render(scene, camera);
     },

@@ -17,7 +17,7 @@ Open the local URL shown by Vite.
 
 Move the pointer, tap the screen, or use the keyboard to reveal a small control bar. It fades after 2.4 seconds of inactivity and stays visible while a control has keyboard focus or a slider is being dragged.
 
-- Choose from 29 visual presets.
+- Choose from 34 visual presets.
 - Toggle **Shuffle** to switch to a different preset every 10–30 seconds with a three-second smoky dissolve. Each interval includes the dissolve. Intensity starts at a random 25–85% and tempo at 75–150 BPM, then each gradually rises or falls by a random 10–25% of its current value per interval, within the sliders’ limits.
 - Play or pause with the button or the space bar.
 - Adjust intensity and tempo (60–180 beats per minute).
@@ -73,8 +73,13 @@ npm run preview
 | Sunken cathedral | Ribbed Gothic vaults glide past as stained-glass sunbeams cut through haze and reflect on wet stone | Gemini 4 Neon | High |
 | Celestial orrery | Etched brass armillary rings, interlocking gears, and ringed worlds orbit a glowing 3D star | Gemini 4 Neon | High |
 | Chromatic fluid | Real-time GPU fluid simulation folds cyan, magenta, and amber jets into curling liquid vortices | Gemini 4 Neon | High |
+| Cymatic sand | More than 260,000 grains bounce on a vibrating plate and settle into its still lines | Claude Opus 5.6 | Medium |
+| Ferrofluid | Circling magnets raise glossy black spikes on a floating drop and the pool beneath it | Claude Opus 5.6 | Medium |
+| Midnight vinyl | A record spins under lamplight while the groove glows with the sound just played | Claude Opus 5.6 | Medium |
+| Living coral | A simulated chemical reaction grows branching coral that beats clear away and new growth refills | Claude Opus 5.6 | Medium |
+| Phosphor scope | One oscilloscope beam draws a tesseract, coils, and waves that fade to yellow-green | Claude Opus 5.6 | Medium |
 
-`src/effects.js` lists the preset names and defines additional shaders. `src/scenes.js` draws Gravity well through Crimson flight, and `src/vistas.js` draws Aurora fjord through Sunken cathedral. `src/signalKnot.js`, `src/orrery.js`, and `src/fluid.js` render offscreen textures so Signal knot, Celestial orrery, and Chromatic fluid can dissolve into any other preset.
+`src/effects.js` lists the preset names and defines additional shaders. `src/scenes.js` draws Gravity well through Crimson flight, `src/vistas.js` draws Aurora fjord through Sunken cathedral, and `src/studio.js` draws Ferrofluid and Midnight vinyl. The remaining presets render to offscreen textures so they can dissolve into any other preset: Signal knot (`src/signalKnot.js`), Celestial orrery (`src/orrery.js`), Chromatic fluid (`src/fluid.js`), Cymatic sand (`src/sand.js`), Living coral (`src/coral.js`), and Phosphor scope (`src/scope.js`).
 
 Tempo controls animation speed and intensity controls brightness. Several presets also respond directly to the simulated beat. Laser ballet follows the tempo continuously so the beams stay steady between sweeps. Lightning illuminates nearby clouds, with pauses between strikes.
 
@@ -87,3 +92,4 @@ The model and thinking level come from the implementation sessions in Codex Desk
 - **December 12, 2026.** GPT-6.3 Astra (medium) enhanced all 18 existing presets (`fa0e124`). It then refined Laser ballet, Firework bloom, Thunderstorm, and Ember flames again and added Rain at the window (`c8e76c5`).
 - **December 12, 2026.** GPT-6.3 Astra (high) added Gravity well, Neon express, Moon jellies, Crimson flight, and Signal knot (`0d347c2`).
 - **December 25, 2026.** Gemini 4 Neon (high) added Aurora fjord, Koi sanctuary, Sunken cathedral, Celestial orrery, and Chromatic fluid.
+- **December 25, 2026.** Claude Opus 5.6 (medium) added Cymatic sand, Ferrofluid, Midnight vinyl, Living coral, and Phosphor scope.
